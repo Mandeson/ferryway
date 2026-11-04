@@ -93,7 +93,7 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 20rem;
   min-height: 100vh;
 }
 
@@ -115,8 +115,8 @@ button {
 
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid rgb(14 128 102 / 30%);
-  outline-offset: 3px;
+  outline: 0.1875rem solid rgb(14 128 102 / 30%);
+  outline-offset: 0.1875rem;
 }
 
 svg {
@@ -141,22 +141,22 @@ svg {
 }
 
 .site-header {
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 0.0625rem solid var(--border-color);
   background: var(--bg-header);
 }
 
 .header-inner,
 .page {
-  width: min(100%, 1440px);
+  width: min(100%, 90rem);
   margin: 0 auto;
 }
 
 .header-inner {
   display: flex;
-  height: 76px;
+  height: 4.75rem;
   align-items: center;
   justify-content: space-between;
-  padding: 0 48px;
+  padding: 0 3rem;
 }
 
 .brand,
@@ -166,7 +166,7 @@ svg {
 }
 
 .brand {
-  gap: 12px;
+  gap: 0.75rem;
   color: var(--text-heading);
   font-family: "Manrope", sans-serif;
   font-size: 1.25rem;
@@ -176,32 +176,32 @@ svg {
 
 .brand-mark {
   display: grid;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 0.75rem;
   color: white;
   background: #0e6653;
 }
 
 .brand-mark svg {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .main-nav {
-  gap: 12px;
+  gap: 0.75rem;
 }
 
 .main-nav a {
-  padding: 10px 20px;
-  border-radius: 999px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 62.4375rem;
   color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 600;
@@ -214,7 +214,7 @@ svg {
 }
 
 .main-nav .login-link {
-  padding-inline: 24px;
+  padding-inline: 1.5rem;
   color: white;
   background: var(--text-heading);
 }
@@ -240,9 +240,9 @@ svg {
 .settings-btn {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--border-color);
+  width: 2.625rem;
+  height: 2.625rem;
+  border: 0.0625rem solid var(--border-color);
   border-radius: 50%;
   background: var(--bg-card);
   color: var(--text-main);
@@ -259,24 +259,24 @@ svg {
 }
 
 .settings-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   transition: transform 250ms ease;
 }
 
 .settings-menu {
   position: absolute;
-  top: calc(100% + 12px);
+  top: calc(100% + 0.75rem);
   right: 0;
-  min-width: 240px;
-  padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
+  min-width: 15rem;
+  padding: 1rem;
+  border: 0.0625rem solid var(--border-color);
+  border-radius: 1.25rem;
   background: var(--bg-card);
   box-shadow: var(--shadow-dropdown);
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-8px) scale(0.97);
+  transform: translateY(-0.5rem) scale(0.97);
   transition: all 180ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 1000;
 }
@@ -288,9 +288,9 @@ svg {
 }
 
 .settings-menu-header {
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 0.0625rem solid var(--border-subtle);
 }
 
 .settings-menu-title {
@@ -304,7 +304,7 @@ svg {
 
 .settings-section-label {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-subtle);
@@ -313,9 +313,9 @@ svg {
 .theme-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding: 4px;
-  border-radius: 12px;
+  gap: 0.5rem;
+  padding: 0.25rem;
+  border-radius: 0.75rem;
   background: var(--bg-card-subtle);
 }
 
@@ -323,10 +323,10 @@ svg {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
   border: none;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: transparent;
   color: var(--text-muted);
   font-size: 0.8125rem;
@@ -336,8 +336,8 @@ svg {
 }
 
 .theme-opt-btn svg {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
 
 .theme-opt-btn:hover {
@@ -351,19 +351,19 @@ svg {
 }
 
 .page {
-  padding: 48px;
+  padding: 3rem;
 }
 
 .intro {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 40px;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 0.5rem;
   color: var(--accent-primary);
   font-size: 0.75rem;
   font-weight: 700;
@@ -391,22 +391,22 @@ h1 {
 
 .intro-copy {
   max-width: 36rem;
-  margin: 12px 0 0;
+  margin: 0.75rem 0 0;
   color: var(--text-muted);
   line-height: 1.75;
 }
 
 dl {
   display: grid;
-  gap: 12px;
-  margin: 24px 0 0;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
   font-size: 0.875rem;
 }
 
 dl div {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 1rem;
 }
 
 dt {
@@ -420,8 +420,8 @@ dd {
 }
 
 .divider {
-  margin: 24px 0;
-  border-top: 1px dashed var(--divider);
+  margin: 1.5rem 0;
+  border-top: 0.0625rem dashed var(--divider);
 }
 
 .total {
@@ -442,7 +442,7 @@ dd {
 }
 
 .total span small {
-  margin-top: 4px;
+  margin-top: 0.25rem;
   color: var(--total-label);
   font-size: 0.75rem;
 }
@@ -458,10 +458,10 @@ dd {
   width: 100%;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-top: 24px;
-  padding: 16px 20px;
-  border-radius: 16px;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
   color: #183a31;
   background: #efb84c;
   font-size: 0.875rem;
@@ -474,16 +474,16 @@ dd {
 }
 
 .cancellation {
-  margin: 16px 0 0;
+  margin: 1rem 0 0;
   color: var(--cancellation);
   font-size: 0.6875rem;
   text-align: center;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 63.9375rem) {
   .header-inner,
   .page {
-    padding-inline: 32px;
+    padding-inline: 2rem;
   }
 
   .intro {
@@ -492,25 +492,25 @@ dd {
   }
 }
 
-@media (max-width: 639px) {
+@media (max-width: 39.9375rem) {
   .header-inner {
-    padding-inline: 20px;
+    padding-inline: 1.25rem;
   }
 
   .page {
-    padding: 36px 20px;
+    padding: 2.25rem 1.25rem;
   }
 
   .main-nav {
-    gap: 4px;
+    gap: 0.25rem;
   }
 
   .main-nav a {
-    padding-inline: 12px;
+    padding-inline: 0.75rem;
   }
 
   .main-nav .login-link {
-    padding-inline: 18px;
+    padding-inline: 1.125rem;
   }
 
   h1 {
@@ -518,14 +518,14 @@ dd {
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 26.25rem) {
   .brand {
-    gap: 8px;
+    gap: 0.5rem;
   }
 
   .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 2.25rem;
+    height: 2.25rem;
   }
 
   .main-nav > a:first-child {
