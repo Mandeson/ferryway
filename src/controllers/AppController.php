@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Security\Csrf;
+use App\Session\Session;
+
 abstract class AppController
 {
     protected function render(string $template, array $variables = []): void
@@ -16,5 +19,33 @@ abstract class AppController
 
         extract($variables, EXTR_SKIP);
         require $templatePath;
+    }
+
+    protected function isPost(): bool
+    {
+        return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    }
+
+    protected function redirect(string $location, int $status = 303): never
+    {
+        header('Location: ' . $location, true, $status);
+        exit;
+    }
+
+    protected function requireLogin(): void
+    {
+        if (Session::get('user_id') === null) {
+            $this->redirect('/login');
+        }
+    }
+
+    protected function csrfToken(): string
+    {
+        return Csrf::token();
+    }
+
+    protected function isCsrfTokenValid(?string $token): bool
+    {
+        return Csrf::validate($token);
     }
 }

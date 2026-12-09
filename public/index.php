@@ -10,8 +10,11 @@ use App\Controller\LoginController;
 use App\Controller\RegisterController;
 use App\Controller\BookController;
 use App\Routing;
+use App\Session\Session;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+Session::start();
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 
