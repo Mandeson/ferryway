@@ -15,6 +15,7 @@ RUN apk add --no-cache \
         libzip-dev \
         libpng-dev \
         libjpeg-turbo-dev \
+        oniguruma-dev \
         postgresql-dev \
         $PHPIZE_DEPS \
     && docker-php-ext-configure gd --with-jpeg \
@@ -23,6 +24,7 @@ RUN apk add --no-cache \
         zip \
         gd \
         bcmath \
+        mbstring \
         pgsql \
         pdo_pgsql \
     && apk del .build-deps
@@ -33,5 +35,7 @@ RUN { \
       echo 'post_max_size = 512M'; \
       echo 'max_file_uploads = 20'; \
     } > /usr/local/etc/php/conf.d/mealplanner.ini
+
+COPY docker/php/php-fpm-env.conf /usr/local/etc/php-fpm.d/zz-env.conf
 
 COPY . .
