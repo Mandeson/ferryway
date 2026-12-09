@@ -2,6 +2,13 @@
   "autoload": {
     "psr-4": {
       "App\\Controller\\": "src/controllers/",
+      "App\\Database\\": "src/database/",
+      "App\\Models\\": "src/models/",
+      "App\\Repositories\\": "src/repositories/",
+      "App\\Services\\": "src/services/",
+      "App\\Exceptions\\": "src/exceptions/",
+      "App\\Session\\": "src/session/",
+      "App\\Security\\": "src/security/",
       "App\\": "src/"
     }
   }
