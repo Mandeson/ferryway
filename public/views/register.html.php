@@ -1,3 +1,16 @@
+<?php
+/**
+ * @var string $pageTitle
+ * @var string $csrfToken
+ * @var array{name: string, email: string} $values
+ * @var array<string, string> $errors
+ */
+$nameInvalid = isset($errors['name']);
+$emailInvalid = isset($errors['email']);
+$passwordInvalid = isset($errors['password']);
+$confirmationInvalid = isset($errors['password_confirmation']);
+$termsInvalid = isset($errors['terms']);
+?>
 <!doctype html>
 <html lang="en">
   <head>
@@ -109,7 +122,15 @@
               <p>Book trips faster and keep all your ferry tickets in one place.</p>
             </header>
 
+            <?php if (isset($errors['form'])): ?>
+              <div class="auth-alert" role="alert">
+                <?= htmlspecialchars($errors['form']) ?>
+              </div>
+            <?php endif; ?>
+
             <form class="auth-form" action="/register" method="post">
+              <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
+
               <div class="form-group">
                 <label for="name">Full name</label>
                 <div class="input-wrapper">
@@ -120,10 +141,16 @@
                     name="name"
                     class="form-control"
                     placeholder="Jane Doe"
+                    value="<?= htmlspecialchars($values['name']) ?>"
+                    maxlength="120"
                     required
                     autocomplete="name"
+                    <?= $nameInvalid ? 'aria-invalid="true" aria-describedby="name-error"' : '' ?>
                   />
                 </div>
+                <?php if ($nameInvalid): ?>
+                  <p class="form-error" id="name-error"><?= htmlspecialchars($errors['name']) ?></p>
+                <?php endif; ?>
               </div>
 
               <div class="form-group">
@@ -136,10 +163,16 @@
                     name="email"
                     class="form-control"
                     placeholder="name@example.com"
+                    value="<?= htmlspecialchars($values['email']) ?>"
+                    maxlength="255"
                     required
                     autocomplete="email"
+                    <?= $emailInvalid ? 'aria-invalid="true" aria-describedby="email-error"' : '' ?>
                   />
                 </div>
+                <?php if ($emailInvalid): ?>
+                  <p class="form-error" id="email-error"><?= htmlspecialchars($errors['email']) ?></p>
+                <?php endif; ?>
               </div>
 
               <div class="form-group">
@@ -152,10 +185,16 @@
                     name="password"
                     class="form-control"
                     placeholder="Create a password"
+                    minlength="8"
+                    maxlength="72"
                     required
                     autocomplete="new-password"
+                    <?= $passwordInvalid ? 'aria-invalid="true" aria-describedby="password-error"' : '' ?>
                   />
                 </div>
+                <?php if ($passwordInvalid): ?>
+                  <p class="form-error" id="password-error"><?= htmlspecialchars($errors['password']) ?></p>
+                <?php endif; ?>
               </div>
 
               <div class="form-group">
@@ -168,17 +207,31 @@
                     name="password_confirmation"
                     class="form-control"
                     placeholder="Confirm your password"
+                    minlength="8"
+                    maxlength="72"
                     required
                     autocomplete="new-password"
+                    <?= $confirmationInvalid ? 'aria-invalid="true" aria-describedby="password-confirmation-error"' : '' ?>
                   />
                 </div>
+                <?php if ($confirmationInvalid): ?>
+                  <p class="form-error" id="password-confirmation-error"><?= htmlspecialchars($errors['password_confirmation']) ?></p>
+                <?php endif; ?>
               </div>
 
               <div class="form-options">
                 <label class="checkbox-label">
-                  <input type="checkbox" name="terms" required />
+                  <input
+                    type="checkbox"
+                    name="terms"
+                    required
+                    <?= $termsInvalid ? 'aria-invalid="true" aria-describedby="terms-error"' : '' ?>
+                  />
                   <span>I agree to the Terms of Service &amp; Privacy Policy</span>
                 </label>
+                <?php if ($termsInvalid): ?>
+                  <p class="form-error" id="terms-error"><?= htmlspecialchars($errors['terms']) ?></p>
+                <?php endif; ?>
               </div>
 
               <button type="submit" class="auth-submit-btn">
@@ -188,7 +241,7 @@
             </form>
 
             <div class="auth-switch">
-              Already have an account? <a href="login.html">Log in</a>
+              Already have an account? <a href="/login">Log in</a>
             </div>
           </section>
         </div>

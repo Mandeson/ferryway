@@ -29,6 +29,7 @@ $routing->get('/connections', ConnectionsController::class, 'index');
 $routing->get('/connections/{id}', ConnectionsController::class, 'show');
 $routing->get('/login', LoginController::class, 'index');
 $routing->get('/register', RegisterController::class, 'index');
+$routing->post('/register', RegisterController::class, 'register');
 $routing->get('/book/{id}', BookController::class, 'show');
 $routing->get('/projects', ProjectController::class, 'index');
 $routing->get('/projects/{id}', ProjectController::class, 'show');

@@ -42,6 +42,12 @@
   --checkbox-border: #c2d4cb;
   --auth-border: #e7eee9;
   --availability-low: #b85d41;
+  --error-bg: #fdecea;
+  --error-border: #f3c4c0;
+  --error-text: #a1281f;
+  --success-bg: #e7f5ef;
+  --success-border: #b7e0d0;
+  --success-text: #0a5746;
   --card-hover-border: #9ebeb2;
   --selection-bg: #153e34;
 
@@ -85,6 +91,12 @@
   --checkbox-border: #2b4238;
   --auth-border: #1f332a;
   --availability-low: #f87171;
+  --error-bg: #3a1e1c;
+  --error-border: #6b3631;
+  --error-text: #ffb4ab;
+  --success-bg: #123029;
+  --success-border: #1f5a4b;
+  --success-text: #7fe0c4;
   --card-hover-border: #19b38f;
   --selection-bg: #111d17;
 
@@ -352,6 +364,23 @@ svg {
 
 .page {
   padding: 3rem;
+}
+
+.auth-alert {
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 0.0625rem solid var(--error-border);
+  border-radius: 0.75rem;
+  background: var(--error-bg);
+  color: var(--error-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.auth-alert--success {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
 .intro {
