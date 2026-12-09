@@ -28,6 +28,8 @@ $routing = new Routing();
 $routing->get('/connections', ConnectionsController::class, 'index');
 $routing->get('/connections/{id}', ConnectionsController::class, 'show');
 $routing->get('/login', LoginController::class, 'index');
+$routing->post('/login', LoginController::class, 'login');
+$routing->post('/logout', LoginController::class, 'logout');
 $routing->get('/register', RegisterController::class, 'index');
 $routing->post('/register', RegisterController::class, 'register');
 $routing->get('/book/{id}', BookController::class, 'show');

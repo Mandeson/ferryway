@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var string $pageTitle
+ * @var bool $registered
+ * @var string $csrfToken
+ * @var array<string, string> $errors
+ * @var string $email
+ */
+?>
 <!doctype html>
 <html lang="en-GB">
   <head>
@@ -105,7 +114,29 @@
               <p>Manage your bookings and view upcoming ferry trips.</p>
             </header>
 
+            <?php if (!empty($registered)): ?>
+              <div class="auth-alert auth-alert--success" role="status">
+                Your account has been created.
+              </div>
+            <?php endif; ?>
+
+            <?php if (($errors ?? []) !== []): ?>
+              <div class="auth-alert" role="alert">
+                <ul>
+                  <?php foreach ($errors as $error): ?>
+                    <li><?= htmlspecialchars((string) $error, ENT_QUOTES, 'UTF-8') ?></li>
+                  <?php endforeach; ?>
+                </ul>
+              </div>
+            <?php endif; ?>
+
             <form class="auth-form" action="/login" method="post">
+              <input
+                type="hidden"
+                name="csrf_token"
+                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+              />
+
               <div class="form-group">
                 <label for="email">Email address</label>
                 <div class="input-wrapper">
@@ -116,8 +147,10 @@
                     name="email"
                     class="form-control"
                     placeholder="name@example.com"
+                    value="<?= htmlspecialchars($email ?? '', ENT_QUOTES, 'UTF-8') ?>"
                     required
                     autocomplete="email"
+                    <?= isset($errors['form']) ? 'aria-invalid="true"' : '' ?>
                   />
                 </div>
               </div>
@@ -139,10 +172,6 @@
               </div>
 
               <div class="form-options">
-                <label class="checkbox-label">
-                  <input type="checkbox" name="remember" />
-                  <span>Remember me</span>
-                </label>
                 <a href="#forgot" class="forgot-link">Forgot password?</a>
               </div>
 
@@ -153,7 +182,7 @@
             </form>
 
             <div class="auth-switch">
-              Don't have an account? <a href="register.html">Create an account</a>
+              Don't have an account? <a href="/register">Create an account</a>
             </div>
           </section>
         </div>
