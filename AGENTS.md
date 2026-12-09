@@ -9,10 +9,10 @@ Guidance for AI coding agents working on this repository.
 PHP MVC stack (front controller + regex router + controller→view rendering) running
 entirely in Docker.
 
-Current state: frontend-heavy. Controllers render mostly static views. **There is no
-database layer yet** (no models, no PDO connection, no SQL/migrations), even though
-PostgreSQL is provisioned. All existing routes are GET; form views (login, register,
-book-cabin, book-details) have no POST handlers yet.
+Current state: mostly frontend, with working registration and login backed by
+PostgreSQL. The `src/` tree has a small persistence stack (PDO connection → repository
+→ model), a registration service, and session/CSRF helpers. The booking views remain
+presentational.
 
 `README.md` is the canonical human-facing doc — keep it in sync when behavior changes.
 
@@ -21,8 +21,8 @@ book-cabin, book-details) have no POST handlers yet.
 | Service | Image | Host port | Purpose |
 |---|---|---|---|
 | `server` | `nginx:stable-alpine` + `docker/nginx/nginx.conf` | `${APP_PORT:-8080}` | Serves `/app/public`, forwards `.php` to FastCGI `php:9000`, `try_files … /index.php?$query_string`, denies dotfiles |
-| `php` | `docker/php/Dockerfile` (`php:8.3-fpm-alpine` + composer 2) | internal only | Extensions: pdo_pgsql, pgsql, gd, zip, opcache, bcmath |
-| `db` | `postgres:16-alpine` | `${POSTGRES_PORT:-5433}` → 5432 | Init scripts mounted from `./docker/db` → `/docker-entrypoint-initdb.d` (currently empty of SQL) |
+| `php` | `docker/php/Dockerfile` (`php:8.3-fpm-alpine` + composer 2) | internal only | Extensions: pdo_pgsql, pgsql, gd, zip, opcache, bcmath, mbstring; receives `DB_*` env from compose |
+| `db` | `postgres:16-alpine` | `${POSTGRES_PORT:-5433}` → 5432 | Init migrations mounted from `./docker/db/init` → `/docker-entrypoint-initdb.d` (`001_schema.sql`, `002_seed.sql`); data in `pg-data` volume |
 | `mailpit` | `axllent/mailpit` | `${MAILPIT_PORT:-8025}` | Mail capture UI (not yet wired into PHP code) |
 | `pgadmin-wdpai` | `dpage/pgadmin4` | `${PGADMIN_PORT:-5050}` | DB admin UI |
 
@@ -33,21 +33,28 @@ host as `localhost:5433`.
 ## Directory structure
 
 ```
-composer.json               # PSR-4 autoload: App\ => src/, App\Controller\ => src/controllers/
+composer.json               # PSR-4 autoload: App\ => src/ plus one mapping per src/ subdirectory
 docker-compose.yaml         # 5 services above (note: volumes: block is malformed)
+.env.example                # documented env vars; copy to .env
 docker/
-  ├─ db/Dockerfile          # postgres 16
+  ├─ db/{Dockerfile,init/{001_schema.sql,002_seed.sql}}
   ├─ nginx/{Dockerfile,nginx.conf}
-  └─ php/Dockerfile
+  └─ php/{Dockerfile,php-fpm-env.conf}
 public/
   ├─ index.php              # front controller — all routes registered here
-  ├─ views/*.html.php       # home, not-found, projects, project, connections,
-  │                         # book-cabin, book-details, login, register
+  ├─ views/*.html.php       # not-found, connections, book-cabin,
+  │                         # book-details, login, register
   └─ static/{css/*, script.js}   # module CSS per view + theme-switcher JS
 src/
   ├─ Routing.php            # final class; regex router
-  └─ controllers/           # AppController (abstract base) + DefaultController,
-                            # ProjectController, ConnectionsController, StaticController
+  ├─ controllers/           # AppController (abstract base) + domain controllers
+  ├─ database/              # Connection — lazy PDO factory from DB_* env
+  ├─ models/                # User entity (no password hash exposure)
+  ├─ repositories/          # UserRepository — prepared SQL only
+  ├─ services/              # RegistrationService — validation + hashing
+  ├─ exceptions/            # ValidationException — field error map
+  ├─ session/               # Session — hardened session lifecycle
+  └─ security/              # Csrf — token issue/validate/rotate
 ```
 
 ## Architecture
@@ -69,30 +76,48 @@ Request flow: browser → nginx (:8080) → FastCGI php-fpm (:9000) → `public/
 - **`StaticController::serve()`** — serves files from `public/static` with a
   `realpath` path-traversal check and `mime_content_type`.
 
-### Current routes (all GET, defined in `public/index.php`)
+### Current routes (`public/index.php`)
 
 ```
-GET /                    → DefaultController::index
-GET /projects            → ProjectController::index
-GET /projects/{id}       → ProjectController::show      (id: int)
-GET /connections         → ConnectionsController::index
-GET /connections/{id}    → ConnectionsController::show  (id: int)
-(anything else)          → 404 (not-found view)
+GET  /                    → LoginController::index       (default page)
+GET  /connections         → ConnectionsController::index
+GET  /connections/{id}    → ConnectionsController::show  (id: int)
+GET  /book/{id}           → BookController::show         (id: int)
+GET  /register            → RegisterController::index
+POST /register            → RegisterController::register
+GET  /login               → LoginController::index       (?registered=1 shows a banner)
+POST /login               → LoginController::login
+POST /logout              → LoginController::logout
+(anything else)           → 404 (not-found view)
 ```
 
 ### Database
 
-**None implemented.** No SQL files, migrations, entities, or repositories in `src/`.
-When adding one: use PDO (`pdo_pgsql` is already installed), connect to host `db`,
-port `5432`, credentials from env; place init SQL in `docker/db/`.
+PostgreSQL is provisioned and used by the registration and login flows:
+
+- `docker/db/init/001_schema.sql` creates `users` (PK, case-insensitive UNIQUE email,
+  role CHECK, timestamp default).
+- `docker/db/init/002_seed.sql` inserts demo `USER`/`ADMIN` accounts with bcrypt hashes.
+- `App\Database\Connection` reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
+  (set by Compose on the `php` service; `getenv()` works because `clear_env = no`).
+- `App\Repositories\UserRepository` holds all SQL with prepared statements;
+  `App\Services\RegistrationService` validates input and hashes passwords;
+  controllers only handle HTTP (CSRF, status codes, render/redirect).
+- `App\Models\User` is mapped from rows and never exposes hashes or PDO;
+  `LoginController` verifies credentials with `password_verify()` and regenerates
+  the session ID before storing `user_id`.
+
+Init scripts run only on an empty data volume. Schema changes require
+`docker compose down -v && docker compose up --build -d` (destroys data).
 
 ## Commands
 
 ```bash
 docker compose up --build -d   # start everything
 docker compose down            # stop
+docker compose down -v         # stop and delete the postgres volume (re-runs init SQL)
 php -l <file>                  # syntax check (only "test" available)
-composer dump-autoload         # regenerate autoload after adding classes
+docker compose exec php composer dump-autoload   # regenerate autoload after adding classes
 ```
 
 No test framework, linter, or CI exists yet.
@@ -116,13 +141,17 @@ PGADMIN_DEFAULT_PASSWORD=admin_password
 MAILPIT_PORT=8025
 ```
 
-Secrets go **only** in `.env`. Never commit credentials.
+Secrets go **only** in `.env`. Never commit credentials. `.env.example` documents the
+names with placeholder values. The `php` service receives `DB_HOST=db`, `DB_PORT=5432`
+and `DB_NAME`/`DB_USER`/`DB_PASSWORD` derived from `POSTGRES_*`, so do not duplicate
+them in `.env`.
 
 ## Conventions (follow these)
 
 - PHP 8.3, `declare(strict_types=1);` at the top of every PHP file.
 - Namespaces PSR-4: `App` → `src/`, `App\Controller` → `src/controllers/`
   (note the lowercase `controllers` directory name with capital `C` in the namespace).
+  Other sub-namespaces follow the same pattern (`App\Database` → `src/database/`, etc.).
 - `final class` controllers extending `AppController`; actions return `void`.
 - PSR-12 formatting (aligned params on multi-line method calls).
 - Escape output with `htmlspecialchars()` in templates; keep the `realpath`
@@ -156,8 +185,7 @@ Rules to keep in mind:
   `(?P<param>\d+)` — `/booking/abc` will 404, `/booking/12` works and arrives in
   the action as an `int`. Placeholders cannot be optional.
 - Unmatched requests automatically get a 404 page — no fallback registration needed.
-- For form submissions, `$routing->post(...)` works the same way (currently unused,
-  since no view submits anywhere yet).
+- For form submissions, `$routing->post(...)` works the same way (see `POST /register`).
 
 ### Step 2 — Add a controller action
 
@@ -239,7 +267,7 @@ Minimal template skeleton:
 ```
 
 - Always escape output with `htmlspecialchars()` — this is a hard rule in this project.
-- Copy the head/nav/script markup from an existing view (e.g. `public/views/home.html.php`)
+- Copy the head/nav/script markup from an existing view (e.g. `public/views/connections.html.php`)
   rather than inventing a new skeleton, so pages stay consistent.
 - `script.js` is the theme switcher (light/dark via `localStorage` key
   `ferryway_theme`); include it so the theme selector keeps working.
@@ -278,8 +306,8 @@ bind-mounted, so no container rebuild is needed after the first start).
 ## Known gaps (be aware, don't "fix" silently)
 
 - Malformed `volumes:` block at the bottom of `docker-compose.yaml`
-  (`pg-data`, `ollama_data` unused; trailing keys on one line).
-- Form views have no POST routes despite `Routing::post()` support.
-- `projects`/`project` views are template placeholders; the real domain is
-  ferry connections/booking.
-- Docker init-script dir `docker/db/` has no SQL yet.
+  (`ollama_data` unused; trailing keys on one line).
+- Remember-me, password reset, login rate limiting and role-based authorization are
+  not implemented; `requireLogin()` only checks that a session user exists.
+- Schema/seed changes require recreating the `pg-data` volume; there is no migration tool.
+- Session storage is container-local (`/tmp`); a multi-instance deploy would need shared storage.
