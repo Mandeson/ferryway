@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Controller\ConnectionsController;
 use App\Controller\DefaultController;
-use App\Controller\ProjectController;
 use App\Controller\StaticController;
 use App\Controller\LoginController;
 use App\Controller\RegisterController;
@@ -33,9 +32,7 @@ $routing->post('/logout', LoginController::class, 'logout');
 $routing->get('/register', RegisterController::class, 'index');
 $routing->post('/register', RegisterController::class, 'register');
 $routing->get('/book/{id}', BookController::class, 'show');
-$routing->get('/projects', ProjectController::class, 'index');
-$routing->get('/projects/{id}', ProjectController::class, 'show');
-$routing->get('/', DefaultController::class, 'index');
+$routing->get('/', LoginController::class, 'index');
 
 $routeFound = $routing->dispatch(
     $_SERVER['REQUEST_METHOD'],
