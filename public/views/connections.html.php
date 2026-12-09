@@ -60,7 +60,7 @@
           <div class="header-actions">
             <nav class="main-nav" aria-label="Main navigation">
               <a href="/dashboard">Dashboard</a>
-              <a class="login-link" href="login.html">Log in</a>
+              <a class="login-link" href="/login">Log in</a>
             </nav>
             <div class="settings-dropdown">
               <button
