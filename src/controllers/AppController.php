@@ -18,6 +18,11 @@ abstract class AppController
         }
 
         extract($variables, EXTR_SKIP);
+
+        if (!isset($isLoggedIn)) {
+            $isLoggedIn = Session::get('user_id') !== null;
+        }
+
         require $templatePath;
     }
 

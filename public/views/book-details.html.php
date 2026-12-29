@@ -54,8 +54,11 @@
           </a>
           <div class="header-actions">
             <nav class="main-nav" aria-label="Main navigation">
-              <a href="/dashboard">Dashboard</a>
-              <a class="login-link" href="/login">Log in</a>
+              <?php if (!$isLoggedIn): ?>
+                <a class="login-link" href="/login">Log in</a>
+              <?php else: ?>
+                <a href="/dashboard">Dashboard</a>
+              <?php endif; ?>
             </nav>
             <div class="settings-dropdown">
               <button
