@@ -63,6 +63,9 @@
                 <a class="login-link" href="/login">Log in</a>
               <?php else: ?>
                 <a href="/dashboard">Dashboard</a>
+                <?php if ($isAdmin): ?>
+                  <a href="/admin">Admin panel</a>
+                <?php endif; ?>
               <?php endif; ?>
             </nav>
             <div class="settings-dropdown">

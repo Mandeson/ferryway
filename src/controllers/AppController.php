@@ -23,6 +23,10 @@ abstract class AppController
             $isLoggedIn = Session::get('user_id') !== null;
         }
 
+        if (!isset($isAdmin)) {
+            $isAdmin = Session::get('user_role') === 'ADMIN';
+        }
+
         require $templatePath;
     }
 
@@ -41,6 +45,21 @@ abstract class AppController
     {
         if (Session::get('user_id') === null) {
             $this->redirect('/login');
+        }
+    }
+
+    /**
+     * Guards admin-only pages: guests are sent to the login form and
+     * authenticated users without the ADMIN role back to the connections list.
+     */
+    protected function requireAdmin(): void
+    {
+        if (Session::get('user_id') === null) {
+            $this->redirect('/login');
+        }
+
+        if (Session::get('user_role') !== 'ADMIN') {
+            $this->redirect('/connections');
         }
     }
 

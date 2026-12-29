@@ -42,17 +42,18 @@ final class UserRepository
         ];
     }
 
-    public function create(string $name, string $email, string $passwordHash): User
+    public function create(string $name, string $email, string $passwordHash, string $role = 'USER'): User
     {
         $statement = $this->connection->pdo()->prepare(
-            'INSERT INTO users (name, email, password_hash)
-             VALUES (:name, :email, :password_hash)
+            'INSERT INTO users (name, email, password_hash, role)
+             VALUES (:name, :email, :password_hash, :role)
              RETURNING id, name, email, role, created_at',
         );
         $statement->execute([
             'name' => $name,
             'email' => $email,
             'password_hash' => $passwordHash,
+            'role' => $role,
         ]);
         $row = $statement->fetch();
 
@@ -61,6 +62,44 @@ final class UserRepository
         }
 
         return User::fromRow($row);
+    }
+
+    /**
+     * @return list<User>
+     */
+    public function findAllByRole(string $role): array
+    {
+        $statement = $this->connection->pdo()->prepare(
+            'SELECT id, name, email, role, created_at
+             FROM users
+             WHERE role = :role
+             ORDER BY LOWER(email)',
+        );
+        $statement->execute(['role' => $role]);
+        $rows = $statement->fetchAll();
+
+        return array_map(
+            static fn (array $row): User => User::fromRow($row),
+            $rows,
+        );
+    }
+
+    /**
+     * Deletes a user only when it carries the expected role, so the admin
+     * panel can never remove an account outside of that role.
+     */
+    public function deleteById(int $id, string $role): bool
+    {
+        $statement = $this->connection->pdo()->prepare(
+            'DELETE FROM users
+             WHERE id = :id AND role = :role',
+        );
+        $statement->execute([
+            'id' => $id,
+            'role' => $role,
+        ]);
+
+        return $statement->rowCount() > 0;
     }
 
     /**

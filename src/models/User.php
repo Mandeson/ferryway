@@ -33,4 +33,9 @@ final class User
     {
         return $this->role === 'ADMIN';
     }
+
+    public function isOperator(): bool
+    {
+        return $this->role === 'FERRY_OPERATOR';
+    }
 }

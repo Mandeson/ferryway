@@ -66,6 +66,7 @@ final class LoginController extends AppController
         Session::set('user_id', $user->id);
         Session::set('user_email', $user->email);
         Session::set('user_name', $user->name);
+        Session::set('user_role', $user->role);
         Session::set('logged_in_at', time());
         Csrf::rotate();
 

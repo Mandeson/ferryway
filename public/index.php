@@ -8,6 +8,7 @@ use App\Controller\StaticController;
 use App\Controller\LoginController;
 use App\Controller\RegisterController;
 use App\Controller\BookController;
+use App\Controller\AdminController;
 use App\Routing;
 use App\Session\Session;
 
@@ -32,6 +33,9 @@ $routing->post('/logout', LoginController::class, 'logout');
 $routing->get('/register', RegisterController::class, 'index');
 $routing->post('/register', RegisterController::class, 'register');
 $routing->get('/book/{id}', BookController::class, 'show');
+$routing->get('/admin', AdminController::class, 'index');
+$routing->post('/admin/operators', AdminController::class, 'createOperator');
+$routing->post('/admin/operators/{id}/delete', AdminController::class, 'deleteOperator');
 $routing->get('/', LoginController::class, 'index');
 
 $routeFound = $routing->dispatch(
