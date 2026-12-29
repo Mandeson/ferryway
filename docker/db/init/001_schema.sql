@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     role          VARCHAR(16)  NOT NULL DEFAULT 'USER'
-        CONSTRAINT users_role_check CHECK (role IN ('USER', 'ADMIN')),
+        CONSTRAINT users_role_check CHECK (role IN ('USER', 'ADMIN', 'FERRY_OPERATOR')),
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
