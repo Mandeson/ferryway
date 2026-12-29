@@ -43,7 +43,7 @@ docker/
 public/
   ├─ index.php              # front controller — all routes registered here
   ├─ views/*.html.php       # not-found, connections, book-cabin,
-  │                         # book-details, login, register
+  │                         # book-details, login, register, admin
   └─ static/{css/*, script.js}   # module CSS per view + theme-switcher JS
 src/
   ├─ Routing.php            # final class; regex router
@@ -51,7 +51,7 @@ src/
   ├─ database/              # Connection — lazy PDO factory from DB_* env
   ├─ models/                # User entity (no password hash exposure)
   ├─ repositories/          # UserRepository — prepared SQL only
-  ├─ services/              # RegistrationService — validation + hashing
+  ├─ services/              # RegistrationService, OperatorService — validation + hashing
   ├─ exceptions/            # ValidationException — field error map
   ├─ session/               # Session — hardened session lifecycle
   └─ security/              # Csrf — token issue/validate/rotate
@@ -88,6 +88,9 @@ POST /register            → RegisterController::register
 GET  /login               → LoginController::index       (?registered=1 shows a banner)
 POST /login               → LoginController::login
 POST /logout              → LoginController::logout
+GET  /admin               → AdminController::index      (ADMIN role only)
+POST /admin/operators     → AdminController::createOperator
+POST /admin/operators/{id}/delete → AdminController::deleteOperator
 (anything else)           → 404 (not-found view)
 ```
 
@@ -307,7 +310,10 @@ bind-mounted, so no container rebuild is needed after the first start).
 
 - Malformed `volumes:` block at the bottom of `docker-compose.yaml`
   (`ollama_data` unused; trailing keys on one line).
-- Remember-me, password reset, login rate limiting and role-based authorization are
-  not implemented; `requireLogin()` only checks that a session user exists.
+- Remember-me, password reset, login rate limiting and fine-grained role-based
+  authorization are not implemented; `requireLogin()` only checks that a session user
+  exists and `requireAdmin()` only guards the admin panel (guests → `/login`,
+  non-admins → `/connections`). The role is read from the session at login time, so
+  role changes require a fresh login.
 - Schema/seed changes require recreating the `pg-data` volume; there is no migration tool.
 - Session storage is container-local (`/tmp`); a multi-instance deploy would need shared storage.

@@ -11,6 +11,7 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 | Connections | Connections list (`/connections`) and dynamic single connection details view (`/connections/{id}`) |
 | Registration | Account registration with server-side validation, CSRF protection and PostgreSQL persistence (`POST /register`) |
 | Authentication | Login with `password_verify()`, session ID regeneration and CSRF-protected logout (`POST /login`, `POST /logout`) |
+| Admin panel | Admin-only ferry operator management: create (`name`/`email`/`password`) and delete operator accounts (`GET /admin`, `POST /admin/operators`, `POST /admin/operators/{id}/delete`) |
 | Static assets | Serving static files from `public/static/` via `StaticController` |
 | Error Handling | Custom 404 page for unmatched routes |
 | Database | PostgreSQL 16 server for data storage |
@@ -52,6 +53,9 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 | `GET` | `/login` | `LoginController::index` | Login form with CSRF token; shows a success banner when `?registered=1` is present |
 | `POST` | `/login` | `LoginController::login` | Verify credentials and start an authenticated session, then `303` redirect to `/connections` |
 | `POST` | `/logout` | `LoginController::logout` | Validate the CSRF token, destroy the session and redirect to `/login` |
+| `GET` | `/admin` | `AdminController::index` | Admin panel listing ferry operators (ADMIN role only; others are redirected) |
+| `POST` | `/admin/operators` | `AdminController::createOperator` | Create a ferry operator account, then `303` redirect to `/admin?created=1` |
+| `POST` | `/admin/operators/{id}/delete` | `AdminController::deleteOperator` | Delete the operator account, then `303` redirect to `/admin?deleted=1` (or `?deleted=0` when nothing matched) |
 | `*` | *(unmatched)* | `DefaultController::notFound` | 404 Not Found response |
 
 ## Environment variables
@@ -93,7 +97,8 @@ PostgreSQL stores data in the named `pg-data` volume. Init migrations from
 - `002_seed.sql` — inserts the demo accounts.
 
 The `users` table stores a `password_hash` (never a plain-text password), a `role`
-(`USER`/`ADMIN`) and a case-insensitive unique index on `LOWER(email)`.
+(`USER`/`ADMIN`/`FERRY_OPERATOR`) and a case-insensitive unique index on `LOWER(email)`.
+The `FERRY_OPERATOR` role belongs to accounts created through the admin panel.
 
 ### ERD
 
@@ -115,6 +120,7 @@ erDiagram
 |---|---|---|
 | `demo@ferryway.test` | `FerrywayDemo123!` | `USER` |
 | `admin@ferryway.test` | `FerrywayAdmin123!` | `ADMIN` |
+| `operator@ferryway.test` | `FerrywayOperator123!` | `FERRY_OPERATOR` |
 
 Passwords are stored as bcrypt hashes produced by `password_hash()`.
 
@@ -152,6 +158,7 @@ wdpai-project/
 │   ├── index.php          # Front controller & route definitions
 │   ├── static/            # Static assets (CSS, JS, images)
 │   └── views/             # HTML / PHP template views
+│       ├── admin.html.php
 │       ├── book-cabin.html.php
 │       ├── book-details.html.php
 │       ├── connections.html.php
@@ -166,7 +173,7 @@ wdpai-project/
     ├── models/            # App\Models\User
     ├── repositories/      # App\Repositories\UserRepository
     ├── security/          # App\Security\Csrf
-    ├── services/          # App\Services\RegistrationService
+    ├── services/          # App\Services\RegistrationService, App\Services\OperatorService
     └── session/           # App\Session\Session
 ```
 
