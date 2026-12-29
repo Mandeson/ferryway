@@ -43,15 +43,18 @@ docker/
 public/
   ├─ index.php              # front controller — all routes registered here
   ├─ views/*.html.php       # not-found, connections, book-cabin,
-  │                         # book-details, login, register, admin
-  └─ static/{css/*, script.js}   # module CSS per view + theme-switcher JS
+  │                         # book-details, login, register, admin, operator
+  └─ static/{css/*, script.js, connections.js}   # module CSS per view +
+                                                # theme-switcher JS + connections page JS
 src/
   ├─ Routing.php            # final class; regex router
   ├─ controllers/           # AppController (abstract base) + domain controllers
   ├─ database/              # Connection — lazy PDO factory from DB_* env
-  ├─ models/                # User entity (no password hash exposure)
-  ├─ repositories/          # UserRepository — prepared SQL only
-  ├─ services/              # RegistrationService, OperatorService — validation + hashing
+  ├─ models/                # User, Ferry, Cabin, FerryConnection entities
+  ├─ repositories/          # UserRepository, FerryRepository, CabinRepository,
+  │                         # FerryConnectionRepository — prepared SQL only
+  ├─ services/              # RegistrationService, OperatorService, FerryService,
+  │                         # ConnectionService — validation + hashing
   ├─ exceptions/            # ValidationException — field error map
   ├─ session/               # Session — hardened session lifecycle
   └─ security/              # Csrf — token issue/validate/rotate
@@ -80,36 +83,52 @@ Request flow: browser → nginx (:8080) → FastCGI php-fpm (:9000) → `public/
 
 ```
 GET  /                    → LoginController::index       (default page)
-GET  /connections         → ConnectionsController::index
-GET  /connections/{id}    → ConnectionsController::show  (id: int)
+GET  /connections         → ConnectionsController::index (list from DB; selection switched by JS)
 GET  /book/{id}           → BookController::show         (id: int)
 GET  /register            → RegisterController::index
 POST /register            → RegisterController::register
 GET  /login               → LoginController::index       (?registered=1 shows a banner)
-POST /login               → LoginController::login
+POST /login               → LoginController::login       (303 → /admin | /operator | /connections)
 POST /logout              → LoginController::logout
-GET  /dashboard           → DashboardController::index  (303 → /admin for ADMIN, else 404)
+GET  /dashboard           → DashboardController::index  (303 → /admin for ADMIN, /operator for FERRY_OPERATOR, else 404)
 GET  /admin               → AdminController::index      (ADMIN role only)
 POST /admin/operators     → AdminController::createOperator
 POST /admin/operators/{id}/delete → AdminController::deleteOperator
+GET  /operator            → OperatorController::index   (FERRY_OPERATOR role only)
+POST /operator/ferries    → OperatorController::createFerry
+POST /operator/ferries/{id}/delete → OperatorController::deleteFerry
+POST /operator/ferries/{id}/cabins → OperatorController::createCabin
+POST /operator/cabins/{id}/delete  → OperatorController::deleteCabin
+POST /operator/connections → OperatorController::createConnection
+POST /operator/connections/{id}/delete → OperatorController::deleteConnection
 (anything else)           → 404 (not-found view)
 ```
 
+**Route parameters are spread as named arguments** — the action's parameter
+name must match the `{placeholder}` name exactly (`{id}` → `int $id`), otherwise
+PHP throws `Unknown named parameter`.
+
 ### Database
 
-PostgreSQL is provisioned and used by the registration and login flows:
+PostgreSQL is provisioned and used by the registration, login and fleet flows:
 
 - `docker/db/init/001_schema.sql` creates `users` (PK, case-insensitive UNIQUE email,
-  role CHECK, timestamp default).
-- `docker/db/init/002_seed.sql` inserts demo `USER`/`ADMIN` accounts with bcrypt hashes.
+  role CHECK, timestamp default), `ferries` (operator_id → users, unique per
+  operator+name), `cabins` (ferry_id → ferries, `places > 0`, unique per ferry+name)
+  and `connections` (ferry_id → ferries, ports/date/times/price, unique per
+  ferry+port+date+time). Deleting a ferry cascades to cabins and connections.
+- `docker/db/init/002_seed.sql` inserts demo `USER`/`ADMIN`/`FERRY_OPERATOR`
+  accounts, three demo operators with their ferries, cabins and connections.
 - `App\Database\Connection` reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
   (set by Compose on the `php` service; `getenv()` works because `clear_env = no`).
-- `App\Repositories\UserRepository` holds all SQL with prepared statements;
-  `App\Services\RegistrationService` validates input and hashes passwords;
-  controllers only handle HTTP (CSRF, status codes, render/redirect).
-- `App\Models\User` is mapped from rows and never exposes hashes or PDO;
-  `LoginController` verifies credentials with `password_verify()` and regenerates
-  the session ID before storing `user_id`.
+- `App\Repositories\{User,Ferry,Cabin,FerryConnection}Repository` hold all SQL with
+  prepared statements — **fleet mutations are always scoped by `operator_id`** so
+  an operator can only touch their own records; `App\Services\{Registration,Operator,
+  Ferry,Connection}Service` validate input; controllers only handle HTTP (CSRF,
+  status codes, render/redirect).
+- `App\Models\{User,Ferry,Cabin,FerryConnection}` are mapped from rows and never
+  expose hashes or PDO; `LoginController` verifies credentials with `password_verify()`
+  and regenerates the session ID before storing `user_id`.
 
 Init scripts run only on an empty data volume. Schema changes require
 `docker compose down -v && docker compose up --build -d` (destroys data).
