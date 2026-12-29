@@ -99,7 +99,7 @@ final class FerryService
             // Race between the pre-check and the insert.
             if ($exception->getCode() === '23505') {
                 throw new ValidationException([
-                    'name' => 'This ferry already has a cabin with this name.',
+                    'cabin_name' => 'This ferry already has a cabin with this name.',
                 ]);
             }
 
@@ -146,6 +146,9 @@ final class FerryService
     }
 
     /**
+     * Cabin errors are namespaced with the "cabin_" prefix so they do not
+     * collide with the ferry form's "name" field on the panel.
+     *
      * @return array<string, string>
      */
     private function validateCabin(string $name, string $placesRaw, string $priceRaw): array
@@ -153,15 +156,15 @@ final class FerryService
         $errors = [];
 
         if ($name === '') {
-            $errors['name'] = 'Enter the cabin name.';
+            $errors['cabin_name'] = 'Enter the cabin name.';
         } elseif (mb_strlen($name) > self::NAME_MAX_LENGTH) {
-            $errors['name'] = sprintf('The name must be at most %d characters long.', self::NAME_MAX_LENGTH);
+            $errors['cabin_name'] = sprintf('The name must be at most %d characters long.', self::NAME_MAX_LENGTH);
         }
 
         if ($placesRaw === '' || filter_var($placesRaw, FILTER_VALIDATE_INT) === false) {
-            $errors['places'] = 'Enter the number of places as a whole number.';
+            $errors['cabin_places'] = 'Enter the number of places as a whole number.';
         } elseif ((int) $placesRaw < self::PLACES_MIN || (int) $placesRaw > self::PLACES_MAX) {
-            $errors['places'] = sprintf(
+            $errors['cabin_places'] = sprintf(
                 'The place count must be between %d and %d.',
                 self::PLACES_MIN,
                 self::PLACES_MAX,
@@ -169,11 +172,11 @@ final class FerryService
         }
 
         if ($priceRaw !== '' && filter_var($priceRaw, FILTER_VALIDATE_FLOAT) === false) {
-            $errors['price'] = 'Enter the price as a number, for example 36 or 36.50.';
+            $errors['cabin_price'] = 'Enter the price as a number, for example 36 or 36.50.';
         } elseif ($priceRaw !== '' && (float) $priceRaw < 0) {
-            $errors['price'] = 'The price cannot be negative.';
+            $errors['cabin_price'] = 'The price cannot be negative.';
         } elseif ($priceRaw !== '' && (float) $priceRaw > self::PRICE_MAX) {
-            $errors['price'] = 'The price is too high.';
+            $errors['cabin_price'] = 'The price is too high.';
         }
 
         return $errors;

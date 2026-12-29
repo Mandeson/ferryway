@@ -83,7 +83,11 @@ final class OperatorController extends AppController
         $this->redirect($deleted ? '/operator?ferry_deleted=1' : '/operator?ferry_deleted=0');
     }
 
-    public function createCabin(int $ferryId): void
+    /**
+     * The route placeholder is {id}, and the router passes route parameters
+     * as named arguments — so the parameter must be called $id.
+     */
+    public function createCabin(int $id): void
     {
         $this->requireOperator();
         $this->guardPost('/operator');
@@ -91,16 +95,19 @@ final class OperatorController extends AppController
             return;
         }
 
+        $ferryId = $id;
+
         try {
             $this->ferryService()->createCabin($_POST, $ferryId, $this->operatorId());
         } catch (ValidationException $exception) {
-            $this->renderPanel(errors: $exception->errors(), status: 422);
+            $this->renderPanel(errors: $exception->errors(), cabinFerryId: $ferryId, status: 422);
 
             return;
         } catch (PDOException | RuntimeException $exception) {
             error_log('Cabin creation failed: ' . $exception->getMessage());
             $this->renderPanel(
                 errors: ['form' => 'We could not create the cabin right now. Please try again later.'],
+                cabinFerryId: $ferryId,
                 status: 500,
             );
 
@@ -197,11 +204,13 @@ final class OperatorController extends AppController
      * @param array{ferry_id?: string, departure_port?: string, arrival_port?: string,
      *              departure_date?: string, departure_time?: string,
      *              arrival_time?: string, price?: string} $values
+     * @param int|null $cabinFerryId ferry whose cabin form should show the errors
      */
     private function renderPanel(
         array $errors = [],
         array $values = [],
         int $status = 200,
+        ?int $cabinFerryId = null,
     ): void {
         http_response_code($status);
 
@@ -224,6 +233,7 @@ final class OperatorController extends AppController
             'connections' => $connections,
             'errors' => $errors,
             'values' => $values,
+            'cabinFerryId' => $cabinFerryId,
             'ferryCreated' => ($_GET['ferry_created'] ?? null) === '1',
             'ferryDeleted' => $this->flag('ferry_deleted'),
             'cabinCreated' => ($_GET['cabin_created'] ?? null) === '1',
