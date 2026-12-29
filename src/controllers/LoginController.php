@@ -70,7 +70,8 @@ final class LoginController extends AppController
         Session::set('logged_in_at', time());
         Csrf::rotate();
 
-        $this->redirect('/connections');
+        // Admins land on the panel, everyone else on the connections list.
+        $this->redirect($user->isAdmin() ? '/admin' : '/connections');
     }
 
     public function logout(): void

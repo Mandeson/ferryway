@@ -51,7 +51,7 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 | `GET` | `/register` | `RegisterController::index` | Registration form with CSRF token |
 | `POST` | `/register` | `RegisterController::register` | Create an account, then `303` redirect to `/login?registered=1` |
 | `GET` | `/login` | `LoginController::index` | Login form with CSRF token; shows a success banner when `?registered=1` is present |
-| `POST` | `/login` | `LoginController::login` | Verify credentials and start an authenticated session, then `303` redirect to `/connections` |
+| `POST` | `/login` | `LoginController::login` | Verify credentials and start an authenticated session, then `303` redirect to `/admin` (admins) or `/connections` (everyone else) |
 | `POST` | `/logout` | `LoginController::logout` | Validate the CSRF token, destroy the session and redirect to `/login` |
 | `GET` | `/admin` | `AdminController::index` | Admin panel listing ferry operators (ADMIN role only; others are redirected) |
 | `POST` | `/admin/operators` | `AdminController::createOperator` | Create a ferry operator account, then `303` redirect to `/admin?created=1` |
