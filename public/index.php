@@ -10,6 +10,7 @@ use App\Controller\RegisterController;
 use App\Controller\BookController;
 use App\Controller\AdminController;
 use App\Controller\DashboardController;
+use App\Controller\OperatorController;
 use App\Routing;
 use App\Session\Session;
 
@@ -27,7 +28,6 @@ if (str_starts_with($path, '/static/')) {
 $routing = new Routing();
 
 $routing->get('/connections', ConnectionsController::class, 'index');
-$routing->get('/connections/{id}', ConnectionsController::class, 'show');
 $routing->get('/login', LoginController::class, 'index');
 $routing->post('/login', LoginController::class, 'login');
 $routing->post('/logout', LoginController::class, 'logout');
@@ -37,6 +37,13 @@ $routing->get('/book/{id}', BookController::class, 'show');
 $routing->get('/admin', AdminController::class, 'index');
 $routing->post('/admin/operators', AdminController::class, 'createOperator');
 $routing->post('/admin/operators/{id}/delete', AdminController::class, 'deleteOperator');
+$routing->get('/operator', OperatorController::class, 'index');
+$routing->post('/operator/ferries', OperatorController::class, 'createFerry');
+$routing->post('/operator/ferries/{id}/delete', OperatorController::class, 'deleteFerry');
+$routing->post('/operator/ferries/{id}/cabins', OperatorController::class, 'createCabin');
+$routing->post('/operator/cabins/{id}/delete', OperatorController::class, 'deleteCabin');
+$routing->post('/operator/connections', OperatorController::class, 'createConnection');
+$routing->post('/operator/connections/{id}/delete', OperatorController::class, 'deleteConnection');
 $routing->get('/dashboard', DashboardController::class, 'index');
 $routing->get('/', LoginController::class, 'index');
 

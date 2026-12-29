@@ -27,6 +27,10 @@ abstract class AppController
             $isAdmin = Session::get('user_role') === 'ADMIN';
         }
 
+        if (!isset($isOperator)) {
+            $isOperator = Session::get('user_role') === 'FERRY_OPERATOR';
+        }
+
         require $templatePath;
     }
 
@@ -60,6 +64,23 @@ abstract class AppController
 
         if (Session::get('user_role') !== 'ADMIN') {
             $this->redirect('/connections');
+        }
+    }
+
+    /**
+     * Guards operator-only pages: guests are sent to the login form, admins
+     * back to the admin panel and regular users to the connections list.
+     */
+    protected function requireOperator(): void
+    {
+        if (Session::get('user_id') === null) {
+            $this->redirect('/login');
+        }
+
+        $role = Session::get('user_role');
+
+        if ($role !== 'FERRY_OPERATOR') {
+            $this->redirect($role === 'ADMIN' ? '/admin' : '/connections');
         }
     }
 
