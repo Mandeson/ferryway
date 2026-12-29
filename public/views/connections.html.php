@@ -63,6 +63,8 @@
                 <a class="login-link" href="/login">Log in</a>
               <?php elseif ($isAdmin): ?>
                 <a href="/admin">Admin panel</a>
+              <?php elseif ($isOperator): ?>
+                <a href="/operator">Operator panel</a>
               <?php else: ?>
                 <a href="/dashboard">Dashboard</a>
               <?php endif; ?>

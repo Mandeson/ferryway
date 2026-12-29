@@ -9,6 +9,7 @@
  * @var bool|null $deleted
  * @var bool $isLoggedIn
  * @var bool $isAdmin
+ * @var bool $isOperator
  */
 $nameInvalid = isset($errors['name']);
 $emailInvalid = isset($errors['email']);
@@ -80,6 +81,12 @@ $confirmationInvalid = isset($errors['password_confirmation']);
             <nav class="main-nav" aria-label="Main navigation">
               <?php if (!$isLoggedIn): ?>
                 <a class="login-link" href="/login">Log in</a>
+              <?php elseif ($isAdmin): ?>
+                <a href="/admin">Admin panel</a>
+              <?php elseif ($isOperator): ?>
+                <a href="/operator">Operator panel</a>
+              <?php else: ?>
+                <a href="/connections">Departures</a>
               <?php endif; ?>
             </nav>
             <div class="settings-dropdown">
