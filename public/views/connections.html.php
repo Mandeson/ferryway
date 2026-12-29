@@ -1,3 +1,46 @@
+<?php
+/**
+ * @var string $pageTitle
+ * @var list<\App\Models\FerryConnection> $connections
+ * @var list<string> $departurePorts
+ * @var bool $isLoggedIn
+ * @var bool $isAdmin
+ * @var bool $isOperator
+ */
+// Three-letter airport-style codes for the selection panel.
+$portCode = static fn (string $port): string =>
+    strtoupper(substr(str_replace(' ', '', $port), 0, 3));
+
+// "48" for whole amounts, "33.5" for fractions — matching the original design.
+$money = static fn (float $amount): string =>
+    rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
+
+// The first crossing is selected on load; connections.js swaps the selection
+// in place, without changing the URL.
+$selected = $connections[0] ?? null;
+
+// Badges: the cheapest crossing is the best value, the quickest one is fastest.
+$cheapestId = null;
+$fastestId = null;
+
+if ($connections !== []) {
+    $cheapest = $connections[0];
+    $fastest = $connections[0];
+
+    foreach ($connections as $connection) {
+        if ($connection->price < $cheapest->price) {
+            $cheapest = $connection;
+        }
+
+        if ($connection->durationMinutes() < $fastest->durationMinutes()) {
+            $fastest = $connection;
+        }
+    }
+
+    $cheapestId = $cheapest->id;
+    $fastestId = $fastest->id;
+}
+?>
 <!doctype html>
 <html lang="en-GB">
   <head>
@@ -130,12 +173,11 @@
                 <div class="port-control-content">
                   <label for="departure-city">Departure Port</label>
                   <div class="select-wrapper">
-                    <select id="departure-city" name="departure_city" aria-label="Departure city">
+                    <select id="departure-city" name="departure_city" aria-label="Departure port">
                       <option value="All" selected>All</option>
-                      <option value="Harbor Bay">Harbor Bay</option>
-                      <option value="South Port">South Port</option>
-                      <option value="East Dock">East Dock</option>
-                      <option value="Marina Cove">Marina Cove</option>
+                      <?php foreach ($departurePorts as $port): ?>
+                        <option value="<?= htmlspecialchars($port) ?>"><?= htmlspecialchars($port) ?></option>
+                      <?php endforeach; ?>
                     </select>
                     <svg class="select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
                   </div>
@@ -145,7 +187,11 @@
                 <svg><use href="#icon-calendar"></use></svg>
                 <span>
                   <small>Departure</small>
-                  <strong>Sat, 24 May</strong>
+                  <strong id="filter-date">
+                    <?= $selected !== null
+                        ? htmlspecialchars(date('D, d M', strtotime($selected->departureDate) ?: 0))
+                        : '—' ?>
+                  </strong>
                 </span>
               </button>
               <button class="passenger-control" type="button">
@@ -157,7 +203,9 @@
             <div class="section-heading">
               <div>
                 <h2 id="departures-heading">Available departures</h2>
-                <p>4 crossings found</p>
+                <p id="results-count">
+                  <?= count($connections) ?> crossing<?= count($connections) === 1 ? '' : 's' ?> found
+                </p>
               </div>
               <button class="sort-button" type="button">
                 Departure time
@@ -165,171 +213,147 @@
               </button>
             </div>
 
-            <div class="departure-list">
-              <a class="departure-card selected" href="?ferry=1" aria-current="true">
-                <div class="operator-row">
-                  <div class="operator">
-                    <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
-                    <span><strong>Northline Ferries</strong><small>Sea Aurora</small></span>
-                  </div>
-                  <span class="badge">Best value</span>
-                </div>
-                <div class="route">
-                  <div>
-                    <strong class="route-time">08:30</strong>
-                    <span>Harbor Bay</span>
-                  </div>
-                  <div class="route-line">
-                    <small>2h 15m</small>
-                    <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
-                    <em>Direct</em>
-                  </div>
-                  <div class="arrival">
-                    <strong class="route-time">10:45</strong>
-                    <span>Isle of Pines</span>
-                  </div>
-                </div>
-                <div class="fare-row">
-                  <span class="availability">12 seats available</span>
-                  <span class="fare">from <strong>$48</strong> / person</span>
-                </div>
-              </a>
-
-              <a class="departure-card" href="?ferry=2">
-                <div class="operator-row">
-                  <div class="operator">
-                    <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
-                    <span><strong>Bluewater</strong><small>Ocean Swift</small></span>
-                  </div>
-                  <span class="badge">Fastest</span>
-                </div>
-                <div class="route">
-                  <div>
-                    <strong class="route-time">11:15</strong>
-                    <span>Harbor Bay</span>
-                  </div>
-                  <div class="route-line">
-                    <small>1h 55m</small>
-                    <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
-                    <em>Direct</em>
-                  </div>
-                  <div class="arrival">
-                    <strong class="route-time">13:10</strong>
-                    <span>Isle of Pines</span>
-                  </div>
-                </div>
-                <div class="fare-row">
-                  <span class="availability low">Only 7 seats left</span>
-                  <span class="fare">from <strong>$64</strong> / person</span>
-                </div>
-              </a>
-
-              <a class="departure-card" href="?ferry=3">
-                <div class="operator-row">
-                  <div class="operator">
-                    <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
-                    <span><strong>Northline Ferries</strong><small>Coastal Star</small></span>
-                  </div>
-                </div>
-                <div class="route">
-                  <div>
-                    <strong class="route-time">14:40</strong>
-                    <span>Harbor Bay</span>
-                  </div>
-                  <div class="route-line">
-                    <small>2h 25m</small>
-                    <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
-                    <em>Direct</em>
-                  </div>
-                  <div class="arrival">
-                    <strong class="route-time">17:05</strong>
-                    <span>Isle of Pines</span>
-                  </div>
-                </div>
-                <div class="fare-row">
-                  <span class="availability">19 seats available</span>
-                  <span class="fare">from <strong>$52</strong> / person</span>
-                </div>
-              </a>
-
-              <a class="departure-card" href="?ferry=4">
-                <div class="operator-row">
-                  <div class="operator">
-                    <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
-                    <span><strong>Atlantic Link</strong><small>Evening Tide</small></span>
-                  </div>
-                  <span class="badge">Popular</span>
-                </div>
-                <div class="route">
-                  <div>
-                    <strong class="route-time">18:20</strong>
-                    <span>Harbor Bay</span>
-                  </div>
-                  <div class="route-line">
-                    <small>2h 10m</small>
-                    <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
-                    <em>Direct</em>
-                  </div>
-                  <div class="arrival">
-                    <strong class="route-time">20:30</strong>
-                    <span>Isle of Pines</span>
-                  </div>
-                </div>
-                <div class="fare-row">
-                  <span class="availability low">Only 4 seats left</span>
-                  <span class="fare">from <strong>$57</strong> / person</span>
-                </div>
-              </a>
-            </div>
+            <?php if ($connections === []): ?>
+              <p class="connections-empty">
+                No crossings are scheduled yet. Ferry operators add new connections from the operator panel.
+              </p>
+            <?php else: ?>
+              <div class="departure-list">
+                <?php foreach ($connections as $index => $connection): ?>
+                  <?php
+                    $isSelected = $index === 0;
+                    $isCheapest = $connection->id === $cheapestId;
+                    $isFastest = $connection->id === $fastestId;
+                    $lowSeats = $connection->seats <= 10;
+                    $timestamp = strtotime($connection->departureDate);
+                  ?>
+                  <a
+                    class="departure-card<?= $isSelected ? ' selected' : '' ?>"
+                    href="/connections"
+                    data-id="<?= (int) $connection->id ?>"
+                    data-dep-port="<?= htmlspecialchars($connection->departurePort) ?>"
+                    data-arr-port="<?= htmlspecialchars($connection->arrivalPort) ?>"
+                    data-dep-code="<?= htmlspecialchars($portCode($connection->departurePort)) ?>"
+                    data-arr-code="<?= htmlspecialchars($portCode($connection->arrivalPort)) ?>"
+                    data-dep-time="<?= htmlspecialchars(substr($connection->departureTime, 0, 5)) ?>"
+                    data-arr-time="<?= htmlspecialchars(substr($connection->arrivalTime, 0, 5)) ?>"
+                    data-duration="<?= htmlspecialchars($connection->durationLabel()) ?>"
+                    data-date-short="<?= $timestamp !== false ? htmlspecialchars(date('D, d M', $timestamp)) : '' ?>"
+                    data-date-long="<?= $timestamp !== false ? htmlspecialchars(date('l, d M Y', $timestamp)) : '' ?>"
+                    data-operator="<?= htmlspecialchars($connection->operatorName) ?>"
+                    data-vessel="<?= htmlspecialchars($connection->ferryName) ?>"
+                    data-price="<?= htmlspecialchars($money($connection->price)) ?>"
+                    data-seats="<?= (int) $connection->seats ?>"
+                    <?= $isSelected ? 'aria-current="true"' : '' ?>
+                  >
+                    <div class="operator-row">
+                      <div class="operator">
+                        <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
+                        <span>
+                          <strong><?= htmlspecialchars($connection->operatorName) ?></strong>
+                          <small><?= htmlspecialchars($connection->ferryName) ?></small>
+                        </span>
+                      </div>
+                      <?php if ($isCheapest): ?>
+                        <span class="badge">Best value</span>
+                      <?php elseif ($isFastest): ?>
+                        <span class="badge">Fastest</span>
+                      <?php endif; ?>
+                    </div>
+                    <div class="route">
+                      <div>
+                        <strong class="route-time"><?= htmlspecialchars(substr($connection->departureTime, 0, 5)) ?></strong>
+                        <span><?= htmlspecialchars($connection->departurePort) ?></span>
+                      </div>
+                      <div class="route-line">
+                        <small><?= htmlspecialchars($connection->durationLabel()) ?></small>
+                        <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
+                        <em>Direct</em>
+                      </div>
+                      <div class="arrival">
+                        <strong class="route-time"><?= htmlspecialchars(substr($connection->arrivalTime, 0, 5)) ?></strong>
+                        <span><?= htmlspecialchars($connection->arrivalPort) ?></span>
+                      </div>
+                    </div>
+                    <div class="fare-row">
+                      <span class="availability<?= $lowSeats ? ' low' : '' ?>">
+                        <?= $lowSeats
+                            ? 'Only ' . (int) $connection->seats . ' seats left'
+                            : (int) $connection->seats . ' seats available' ?>
+                      </span>
+                      <span class="fare">from <strong>$<?= htmlspecialchars($money($connection->price)) ?></strong> / person</span>
+                    </div>
+                  </a>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
           </section>
 
-          <aside class="selection" aria-label="Selected ferry details">
-            <div class="selection-card">
-              <div class="selection-route">
-                <div class="decorative-ring"></div>
-                <p>Your selected crossing</p>
-                <div class="selection-times">
-                  <div><strong>08:30</strong><span>HBY</span></div>
-                  <div class="selection-line"><b></b><i><svg><use href="#icon-ferry"></use></svg></i><b></b></div>
-                  <div class="arrival"><strong>10:45</strong><span>IOP</span></div>
+          <?php if ($selected !== null): ?>
+            <aside class="selection" aria-label="Selected ferry details">
+              <div class="selection-card">
+                <div class="selection-route">
+                  <div class="decorative-ring"></div>
+                  <p>Your selected crossing</p>
+                  <div class="selection-times">
+                    <div>
+                      <strong id="selection-dep-time"><?= htmlspecialchars(substr($selected->departureTime, 0, 5)) ?></strong>
+                      <span id="selection-dep-code"><?= htmlspecialchars($portCode($selected->departurePort)) ?></span>
+                    </div>
+                    <div class="selection-line"><b></b><i><svg><use href="#icon-ferry"></use></svg></i><b></b></div>
+                    <div class="arrival">
+                      <strong id="selection-arr-time"><?= htmlspecialchars(substr($selected->arrivalTime, 0, 5)) ?></strong>
+                      <span id="selection-arr-code"><?= htmlspecialchars($portCode($selected->arrivalPort)) ?></span>
+                    </div>
+                  </div>
+                  <div class="selection-ports">
+                    <span id="selection-dep-port"><?= htmlspecialchars($selected->departurePort) ?></span>
+                    <span id="selection-arr-port"><?= htmlspecialchars($selected->arrivalPort) ?></span>
+                  </div>
                 </div>
-                <div class="selection-ports"><span>Harbor Bay</span><span>Isle of Pines</span></div>
-              </div>
 
-              <div class="selection-details">
-                <div class="detail-cards">
-                  <div>
-                    <svg><use href="#icon-clock"></use></svg>
-                    <small>Travel time</small>
-                    <strong>2h 15m</strong>
+                <div class="selection-details">
+                  <div class="detail-cards">
+                    <div>
+                      <svg><use href="#icon-clock"></use></svg>
+                      <small>Travel time</small>
+                      <strong id="selection-duration"><?= htmlspecialchars($selected->durationLabel()) ?></strong>
+                    </div>
+                    <div>
+                      <svg><use href="#icon-calendar"></use></svg>
+                      <small>Departure date</small>
+                      <strong id="selection-date">
+                        <?= htmlspecialchars(
+                            ($timestamp = strtotime($selected->departureDate)) !== false
+                                ? date('d M Y', $timestamp)
+                                : $selected->departureDate
+                        ) ?>
+                      </strong>
+                    </div>
                   </div>
-                  <div>
-                    <svg><use href="#icon-calendar"></use></svg>
-                    <small>Departure date</small>
-                    <strong>24 May 2025</strong>
+                  <dl>
+                    <div><dt>Operator</dt><dd id="selection-operator"><?= htmlspecialchars($selected->operatorName) ?></dd></div>
+                    <div><dt>Vessel</dt><dd id="selection-vessel"><?= htmlspecialchars($selected->ferryName) ?></dd></div>
+                    <div><dt>Passengers</dt><dd>2 adults</dd></div>
+                  </dl>
+                  <div class="divider"></div>
+                  <div class="total">
+                    <span><strong>Total for 2 passengers</strong><small>Taxes included</small></span>
+                    <b id="selection-total">$<?= htmlspecialchars($money($selected->price * 2)) ?></b>
                   </div>
+                  <a class="continue-button" id="selection-continue" href="/book/<?= (int) $selected->id ?>">
+                    Continue to booking
+                    <svg><use href="#icon-arrow"></use></svg>
+                  </a>
+                  <p class="cancellation">Free cancellation up to 24 hours before departure</p>
                 </div>
-                <dl>
-                  <div><dt>Operator</dt><dd>Northline Ferries</dd></div>
-                  <div><dt>Vessel</dt><dd>Sea Aurora</dd></div>
-                  <div><dt>Passengers</dt><dd>2 adults</dd></div>
-                </dl>
-                <div class="divider"></div>
-                <div class="total">
-                  <span><strong>Total for 2 passengers</strong><small>Taxes included</small></span>
-                  <b>$96</b>
-                </div>
-                <a class="continue-button" href="/booking?ferry=1">
-                  Continue to booking
-                  <svg><use href="#icon-arrow"></use></svg>
-                </a>
-                <p class="cancellation">Free cancellation up to 24 hours before departure</p>
               </div>
-            </div>
-          </aside>
+            </aside>
+          <?php endif; ?>
         </div>
       </main>
     </div>
     <script src="/static/script.js"></script>
+    <script src="/static/connections.js"></script>
   </body>
 </html>
