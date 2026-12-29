@@ -88,6 +88,7 @@ POST /register            → RegisterController::register
 GET  /login               → LoginController::index       (?registered=1 shows a banner)
 POST /login               → LoginController::login
 POST /logout              → LoginController::logout
+GET  /dashboard           → DashboardController::index  (303 → /admin for ADMIN, else 404)
 GET  /admin               → AdminController::index      (ADMIN role only)
 POST /admin/operators     → AdminController::createOperator
 POST /admin/operators/{id}/delete → AdminController::deleteOperator

@@ -80,11 +80,6 @@ $confirmationInvalid = isset($errors['password_confirmation']);
             <nav class="main-nav" aria-label="Main navigation">
               <?php if (!$isLoggedIn): ?>
                 <a class="login-link" href="/login">Log in</a>
-              <?php else: ?>
-                <a href="/dashboard">Dashboard</a>
-              <?php endif; ?>
-              <?php if ($isAdmin): ?>
-                <a href="/admin" aria-current="page">Admin panel</a>
               <?php endif; ?>
             </nav>
             <div class="settings-dropdown">
@@ -144,7 +139,6 @@ $confirmationInvalid = isset($errors['password_confirmation']);
           <section class="admin-card" aria-labelledby="create-operator-heading">
             <div class="admin-card-header">
               <h2 id="create-operator-heading">Create ferry operator</h2>
-              <p>Each operator gets their own login (email and password) with the FERRY_OPERATOR role.</p>
             </div>
 
             <?php if (isset($errors['form'])): ?>
@@ -157,7 +151,7 @@ $confirmationInvalid = isset($errors['password_confirmation']);
               <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>" />
 
               <div class="form-group">
-                <label for="name">Full name</label>
+                <label for="name">Company name</label>
                 <div class="input-wrapper">
                   <svg class="input-icon" aria-hidden="true"><use href="#icon-user"></use></svg>
                   <input
@@ -254,7 +248,7 @@ $confirmationInvalid = isset($errors['password_confirmation']);
           <section class="admin-card" aria-labelledby="operators-heading">
             <div class="admin-card-header">
               <h2 id="operators-heading">Ferry operators</h2>
-              <p><?= count($operators) ?> account<?= count($operators) === 1 ? '' : 's' ?> with the FERRY_OPERATOR role.</p>
+              <p><?= count($operators) ?> operator account<?= count($operators) === 1 ? '' : 's' ?></p>
             </div>
 
             <?php if ($created): ?>
@@ -295,7 +289,6 @@ $confirmationInvalid = isset($errors['password_confirmation']);
                       <tr>
                         <td data-label="Name">
                           <strong><?= htmlspecialchars($operator->name) ?></strong>
-                          <span class="role-badge">FERRY_OPERATOR</span>
                         </td>
                         <td data-label="Email"><?= htmlspecialchars($operator->email) ?></td>
                         <td data-label="Created"><?= htmlspecialchars($createdDisplay) ?></td>

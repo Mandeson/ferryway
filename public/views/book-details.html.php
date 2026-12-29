@@ -56,7 +56,7 @@
             <nav class="main-nav" aria-label="Main navigation">
               <?php if (!$isLoggedIn): ?>
                 <a class="login-link" href="/login">Log in</a>
-              <?php else: ?>
+              <?php elseif (!$isAdmin): ?>
                 <a href="/dashboard">Dashboard</a>
               <?php endif; ?>
             </nav>

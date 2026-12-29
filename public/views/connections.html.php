@@ -61,11 +61,10 @@
             <nav class="main-nav" aria-label="Main navigation">
               <?php if (!$isLoggedIn): ?>
                 <a class="login-link" href="/login">Log in</a>
+              <?php elseif ($isAdmin): ?>
+                <a href="/admin">Admin panel</a>
               <?php else: ?>
                 <a href="/dashboard">Dashboard</a>
-                <?php if ($isAdmin): ?>
-                  <a href="/admin">Admin panel</a>
-                <?php endif; ?>
               <?php endif; ?>
             </nav>
             <div class="settings-dropdown">

@@ -9,6 +9,7 @@ use App\Controller\LoginController;
 use App\Controller\RegisterController;
 use App\Controller\BookController;
 use App\Controller\AdminController;
+use App\Controller\DashboardController;
 use App\Routing;
 use App\Session\Session;
 
@@ -36,6 +37,7 @@ $routing->get('/book/{id}', BookController::class, 'show');
 $routing->get('/admin', AdminController::class, 'index');
 $routing->post('/admin/operators', AdminController::class, 'createOperator');
 $routing->post('/admin/operators/{id}/delete', AdminController::class, 'deleteOperator');
+$routing->get('/dashboard', DashboardController::class, 'index');
 $routing->get('/', LoginController::class, 'index');
 
 $routeFound = $routing->dispatch(
