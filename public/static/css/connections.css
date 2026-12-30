@@ -106,7 +106,7 @@
   cursor: pointer;
 }
 
-.date-control > svg {
+.date-control>svg {
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
@@ -359,7 +359,7 @@
   justify-content: flex-end;
 }
 
-/* Departure date shown above the departure time on days other than today. */
+/* Departure date shown above the departure time. */
 .card-date {
   display: inline-block;
   margin-bottom: 0.25rem;
@@ -440,7 +440,7 @@
   letter-spacing: -0.03em;
 }
 
-.route > div > span {
+.route>div>span {
   display: block;
   margin-top: 0.25rem;
   color: var(--text-muted);
@@ -448,7 +448,7 @@
   font-weight: 500;
 }
 
-.route > .departure {
+.route>.departure {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -574,7 +574,7 @@
   border-radius: 50%;
 }
 
-.selection-route > p {
+.selection-route>p {
   position: relative;
   margin: 0;
   color: #8fd3c0;
@@ -660,7 +660,7 @@
   gap: 0.75rem;
 }
 
-.detail-cards > div {
+.detail-cards>div {
   padding: 1rem;
   border-radius: 1rem;
   background: var(--bg-card-subtle);
@@ -786,7 +786,7 @@
     font-size: 1.25rem;
   }
 
-  .route > div > span {
+  .route>div>span {
     max-width: 4.75rem;
   }
 

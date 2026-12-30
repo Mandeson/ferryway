@@ -25,7 +25,6 @@
 
   const state = {
     passengers: 2,
-    today: '',
     // Serialises concurrent requests so a slow response can never overwrite
     // the result of a newer filter choice.
     requestId: 0,
@@ -206,12 +205,10 @@
     const route = createElement('div', 'route');
 
     const departure = createElement('div', 'departure');
-    // Crossings on any other day than today show their date above the departure time.
-    if (connection.departureDate !== state.today) {
-      const dateChip = createElement('time', 'card-date', connection.dateChip);
-      dateChip.setAttribute('datetime', connection.departureDate);
-      departure.appendChild(dateChip);
-    }
+    // Every crossing shows its date above the departure time
+    const dateChip = createElement('time', 'card-date', connection.dateChip);
+    dateChip.setAttribute('datetime', connection.departureDate);
+    departure.appendChild(dateChip);
     departure.appendChild(createElement('strong', 'route-time', connection.departureTime));
     departure.appendChild(createElement('span', '', connection.departurePort));
 
@@ -354,8 +351,6 @@
   // --- Data loading -------------------------------------------------------
 
   function renderConnections(data) {
-    state.today = data.today;
-
     list.replaceChildren();
     data.connections.forEach(function (connection) {
       list.appendChild(createCard(connection));
