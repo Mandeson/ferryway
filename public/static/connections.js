@@ -58,6 +58,11 @@
     });
   });
 
+  // The first crossing is selected on load — the view ships an empty panel.
+  if (cards.length > 0) {
+    select(cards[0]);
+  }
+
   // Departure port filter: show matching cards and refresh the result count.
   if (portFilter) {
     portFilter.addEventListener('change', function () {

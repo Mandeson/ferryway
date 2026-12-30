@@ -15,9 +15,8 @@ $portCode = static fn (string $port): string =>
 $money = static fn (float $amount): string =>
     rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
 
-// The first crossing is selected on load; connections.js swaps the selection
-// in place, without changing the URL.
-$selected = $connections[0] ?? null;
+// The selection panel is filled in by connections.js on load, which also
+// swaps the selection in place, without changing the URL.
 
 // Badges: the cheapest crossing is the best value, the quickest one is fastest.
 $cheapestId = null;
@@ -187,11 +186,7 @@ if ($connections !== []) {
                 <svg><use href="#icon-calendar"></use></svg>
                 <span>
                   <small>Departure</small>
-                  <strong id="filter-date">
-                    <?= $selected !== null
-                        ? htmlspecialchars(date('D, d M', strtotime($selected->departureDate) ?: 0))
-                        : '—' ?>
-                  </strong>
+                  <strong id="filter-date">—</strong>
                 </span>
               </button>
               <button class="passenger-control" type="button">
@@ -219,16 +214,15 @@ if ($connections !== []) {
               </p>
             <?php else: ?>
               <div class="departure-list">
-                <?php foreach ($connections as $index => $connection): ?>
+                <?php foreach ($connections as $connection): ?>
                   <?php
-                    $isSelected = $index === 0;
                     $isCheapest = $connection->id === $cheapestId;
                     $isFastest = $connection->id === $fastestId;
                     $lowSeats = $connection->seats <= 10;
                     $timestamp = strtotime($connection->departureDate);
                   ?>
                   <a
-                    class="departure-card<?= $isSelected ? ' selected' : '' ?>"
+                    class="departure-card"
                     href="/connections"
                     data-id="<?= (int) $connection->id ?>"
                     data-dep-port="<?= htmlspecialchars($connection->departurePort) ?>"
@@ -244,7 +238,6 @@ if ($connections !== []) {
                     data-vessel="<?= htmlspecialchars($connection->ferryName) ?>"
                     data-price="<?= htmlspecialchars($money($connection->price)) ?>"
                     data-seats="<?= (int) $connection->seats ?>"
-                    <?= $isSelected ? 'aria-current="true"' : '' ?>
                   >
                     <div class="operator-row">
                       <div class="operator">
@@ -289,7 +282,7 @@ if ($connections !== []) {
             <?php endif; ?>
           </section>
 
-          <?php if ($selected !== null): ?>
+          <?php if ($connections !== []): ?>
             <aside class="selection" aria-label="Selected ferry details">
               <div class="selection-card">
                 <div class="selection-route">
@@ -297,18 +290,18 @@ if ($connections !== []) {
                   <p>Your selected crossing</p>
                   <div class="selection-times">
                     <div>
-                      <strong id="selection-dep-time"><?= htmlspecialchars(substr($selected->departureTime, 0, 5)) ?></strong>
-                      <span id="selection-dep-code"><?= htmlspecialchars($portCode($selected->departurePort)) ?></span>
+                      <strong id="selection-dep-time">—</strong>
+                      <span id="selection-dep-code"></span>
                     </div>
                     <div class="selection-line"><b></b><i><svg><use href="#icon-ferry"></use></svg></i><b></b></div>
                     <div class="arrival">
-                      <strong id="selection-arr-time"><?= htmlspecialchars(substr($selected->arrivalTime, 0, 5)) ?></strong>
-                      <span id="selection-arr-code"><?= htmlspecialchars($portCode($selected->arrivalPort)) ?></span>
+                      <strong id="selection-arr-time">—</strong>
+                      <span id="selection-arr-code"></span>
                     </div>
                   </div>
                   <div class="selection-ports">
-                    <span id="selection-dep-port"><?= htmlspecialchars($selected->departurePort) ?></span>
-                    <span id="selection-arr-port"><?= htmlspecialchars($selected->arrivalPort) ?></span>
+                    <span id="selection-dep-port"></span>
+                    <span id="selection-arr-port"></span>
                   </div>
                 </div>
 
@@ -317,31 +310,25 @@ if ($connections !== []) {
                     <div>
                       <svg><use href="#icon-clock"></use></svg>
                       <small>Travel time</small>
-                      <strong id="selection-duration"><?= htmlspecialchars($selected->durationLabel()) ?></strong>
+                      <strong id="selection-duration">—</strong>
                     </div>
                     <div>
                       <svg><use href="#icon-calendar"></use></svg>
                       <small>Departure date</small>
-                      <strong id="selection-date">
-                        <?= htmlspecialchars(
-                            ($timestamp = strtotime($selected->departureDate)) !== false
-                                ? date('d M Y', $timestamp)
-                                : $selected->departureDate
-                        ) ?>
-                      </strong>
+                      <strong id="selection-date">—</strong>
                     </div>
                   </div>
                   <dl>
-                    <div><dt>Operator</dt><dd id="selection-operator"><?= htmlspecialchars($selected->operatorName) ?></dd></div>
-                    <div><dt>Vessel</dt><dd id="selection-vessel"><?= htmlspecialchars($selected->ferryName) ?></dd></div>
+                    <div><dt>Operator</dt><dd id="selection-operator"></dd></div>
+                    <div><dt>Vessel</dt><dd id="selection-vessel"></dd></div>
                     <div><dt>Passengers</dt><dd>2 adults</dd></div>
                   </dl>
                   <div class="divider"></div>
                   <div class="total">
                     <span><strong>Total for 2 passengers</strong><small>Taxes included</small></span>
-                    <b id="selection-total">$<?= htmlspecialchars($money($selected->price * 2)) ?></b>
+                    <b id="selection-total">—</b>
                   </div>
-                  <a class="continue-button" id="selection-continue" href="/book/<?= (int) $selected->id ?>">
+                  <a class="continue-button" id="selection-continue" href="/connections">
                     Continue to booking
                     <svg><use href="#icon-arrow"></use></svg>
                   </a>

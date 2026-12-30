@@ -8,7 +8,7 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 |---|---|
 | Routing & MVC | Custom lightweight regex-based router dispatching to controller actions |
 | Default page | Login form served at `/` (and `/login`) |
-| Connections | Connections list (`/connections`) rendered from PostgreSQL; switching the selected crossing happens client-side via `connections.js` (no redirect) |
+| Connections | Connections list (`/connections`) rendered from PostgreSQL; the crossing selection (including the first one on load) happens client-side via `connections.js` (no redirect) |
 | Registration | Account registration with server-side validation, CSRF protection and PostgreSQL persistence (`POST /register`) |
 | Authentication | Login with `password_verify()`, session ID regeneration and CSRF-protected logout (`POST /login`, `POST /logout`) |
 | Admin panel | Admin-only ferry operator management: create (`name`/`email`/`password`) and delete operator accounts (`GET /admin`, `POST /admin/operators`, `POST /admin/operators/{id}/delete`) |
