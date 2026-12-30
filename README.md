@@ -8,7 +8,7 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 |---|---|
 | Routing & MVC | Custom lightweight regex-based router dispatching to controller actions |
 | Default page | Login form served at `/` (and `/login`) |
-| Connections | Connections list (`/connections`) rendered from PostgreSQL; the crossing selection (including the first one on load) happens client-side via `connections.js` (no redirect) |
+| Connections | Connections list (`/connections`) fetched as JSON from `GET /connections/data` via the Fetch API and rendered client-side by `connections.js`; filters for departure date (first 25 departures after the chosen date) and passenger count (1–8, also filters by available seats) work without a page reload |
 | Registration | Account registration with server-side validation, CSRF protection and PostgreSQL persistence (`POST /register`) |
 | Authentication | Login with `password_verify()`, session ID regeneration and CSRF-protected logout (`POST /login`, `POST /logout`) |
 | Admin panel | Admin-only ferry operator management: create (`name`/`email`/`password`) and delete operator accounts (`GET /admin`, `POST /admin/operators`, `POST /admin/operators/{id}/delete`) |
@@ -46,7 +46,8 @@ A PHP web application with Docker, Nginx, PostgreSQL, pgAdmin, and Mailpit.
 | Method | URI | Controller Action | Description |
 |---|---|---|---|
 | `GET` | `/` | `LoginController::index` | Default page: login form |
-| `GET` | `/connections` | `ConnectionsController::index` | Connections overview list rendered from the database |
+| `GET` | `/connections` | `ConnectionsController::index` | Connections page shell; the list itself is loaded by `connections.js` |
+| `GET` | `/connections/data?date=YYYY-MM-DD&passengers=N` | `ConnectionsController::data` | JSON: first 25 departures on or after `date` (defaults to today) with seats for `passengers` (defaults to 2, range 1–8). Malformed parameters return `400` with `{"error": "…"}` |
 | `GET` | `/book/{id}` | `BookController::show` | Booking steps by numeric ID: `1` = cabin selection, `2` = details |
 | `GET` | `/register` | `RegisterController::index` | Registration form with CSRF token |
 | `POST` | `/register` | `RegisterController::register` | Create an account, then `303` redirect to `/login?registered=1` |
@@ -206,7 +207,7 @@ wdpai-project/
 ├── public/                # Publicly accessible application root
 │   ├── index.php          # Front controller & route definitions
 │   ├── static/            # Static assets (CSS, JS, images)
-│   │   └── connections.js # Selected-crossing switch + port filter (no redirect)
+│   │   └── connections.js # Fetch of /connections/data + card rendering, selection, date/passenger/port filters
 │   └── views/             # HTML / PHP template views
 │       ├── admin.html.php
 │       ├── book-cabin.html.php

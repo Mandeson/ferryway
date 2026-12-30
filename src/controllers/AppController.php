@@ -39,6 +39,18 @@ abstract class AppController
         return ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
     }
 
+    /**
+     * Sends a JSON response and stops the request. Used by the endpoints
+     * consumed through the Fetch API (connections.js).
+     */
+    protected function json(mixed $data, int $status = 200): never
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
     protected function redirect(string $location, int $status = 303): never
     {
         header('Location: ' . $location, true, $status);

@@ -1,44 +1,14 @@
 <?php
 /**
  * @var string $pageTitle
- * @var list<\App\Models\FerryConnection> $connections
- * @var list<string> $departurePorts
+ * @var string $today Today's date as YYYY-MM-DD, pre-fills the "After" filter
  * @var bool $isLoggedIn
  * @var bool $isAdmin
  * @var bool $isOperator
  */
-// Three-letter airport-style codes for the selection panel.
-$portCode = static fn (string $port): string =>
-    strtoupper(substr(str_replace(' ', '', $port), 0, 3));
-
-// "48" for whole amounts, "33.5" for fractions — matching the original design.
-$money = static fn (float $amount): string =>
-    rtrim(rtrim(number_format($amount, 2, '.', ''), '0'), '.');
-
-// The selection panel is filled in by connections.js on load, which also
-// swaps the selection in place, without changing the URL.
-
-// Badges: the cheapest crossing is the best value, the quickest one is fastest.
-$cheapestId = null;
-$fastestId = null;
-
-if ($connections !== []) {
-    $cheapest = $connections[0];
-    $fastest = $connections[0];
-
-    foreach ($connections as $connection) {
-        if ($connection->price < $cheapest->price) {
-            $cheapest = $connection;
-        }
-
-        if ($connection->durationMinutes() < $fastest->durationMinutes()) {
-            $fastest = $connection;
-        }
-    }
-
-    $cheapestId = $cheapest->id;
-    $fastestId = $fastest->id;
-}
+// The departure list is fetched as JSON by connections.js on load and
+// re-fetched whenever the date or passenger filter changes; this template
+// only renders the page shell around it.
 ?>
 <!doctype html>
 <html lang="en-GB">
@@ -174,33 +144,59 @@ if ($connections !== []) {
                   <div class="select-wrapper">
                     <select id="departure-city" name="departure_city" aria-label="Departure port">
                       <option value="All" selected>All</option>
-                      <?php foreach ($departurePorts as $port): ?>
-                        <option value="<?= htmlspecialchars($port) ?>"><?= htmlspecialchars($port) ?></option>
-                      <?php endforeach; ?>
+                      <!-- Further options are filled in by connections.js from the JSON response. -->
                     </select>
                     <svg class="select-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg>
                   </div>
                 </div>
               </div>
-              <button class="date-control" type="button">
-                <svg><use href="#icon-calendar"></use></svg>
+              <label class="date-control" for="departure-date">
+                <svg aria-hidden="true"><use href="#icon-calendar"></use></svg>
                 <span>
-                  <small>Departure</small>
-                  <strong id="filter-date">—</strong>
+                  <small>After</small>
+                  <input
+                    type="date"
+                    id="departure-date"
+                    name="departure_date"
+                    value="<?= htmlspecialchars($today) ?>"
+                    min="<?= htmlspecialchars($today) ?>"
+                  />
                 </span>
-              </button>
-              <button class="passenger-control" type="button">
-                2 passengers
-                <svg><use href="#icon-chevron"></use></svg>
-              </button>
+              </label>
+              <div class="passenger-control-wrap">
+                <button
+                  class="passenger-control"
+                  type="button"
+                  id="passenger-btn"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                  aria-controls="passenger-menu"
+                >
+                  <span id="passenger-label">2 passengers</span>
+                  <svg aria-hidden="true"><use href="#icon-chevron"></use></svg>
+                </button>
+                <div
+                  class="passenger-menu"
+                  id="passenger-menu"
+                  role="dialog"
+                  aria-label="Choose the number of passengers"
+                  hidden
+                >
+                  <p class="passenger-menu-title">Passengers</p>
+                  <div class="passenger-stepper">
+                    <button type="button" id="passenger-minus" aria-label="One passenger less">−</button>
+                    <output id="passenger-value" for="passenger-minus passenger-plus">2</output>
+                    <button type="button" id="passenger-plus" aria-label="One passenger more">+</button>
+                  </div>
+                  <p class="passenger-menu-hint">1–8 passengers</p>
+                </div>
+              </div>
             </div>
 
             <div class="section-heading">
               <div>
                 <h2 id="departures-heading">Available departures</h2>
-                <p id="results-count">
-                  <?= count($connections) ?> crossing<?= count($connections) === 1 ? '' : 's' ?> found
-                </p>
+                <p id="results-count" aria-live="polite"></p>
               </div>
               <button class="sort-button" type="button">
                 Departure time
@@ -208,82 +204,11 @@ if ($connections !== []) {
               </button>
             </div>
 
-            <?php if ($connections === []): ?>
-              <p class="connections-empty">
-                No crossings are scheduled yet. Ferry operators add new connections from the operator panel.
-              </p>
-            <?php else: ?>
-              <div class="departure-list">
-                <?php foreach ($connections as $connection): ?>
-                  <?php
-                    $isCheapest = $connection->id === $cheapestId;
-                    $isFastest = $connection->id === $fastestId;
-                    $lowSeats = $connection->seats <= 10;
-                    $timestamp = strtotime($connection->departureDate);
-                  ?>
-                  <a
-                    class="departure-card"
-                    href="/connections"
-                    data-id="<?= (int) $connection->id ?>"
-                    data-dep-port="<?= htmlspecialchars($connection->departurePort) ?>"
-                    data-arr-port="<?= htmlspecialchars($connection->arrivalPort) ?>"
-                    data-dep-code="<?= htmlspecialchars($portCode($connection->departurePort)) ?>"
-                    data-arr-code="<?= htmlspecialchars($portCode($connection->arrivalPort)) ?>"
-                    data-dep-time="<?= htmlspecialchars(substr($connection->departureTime, 0, 5)) ?>"
-                    data-arr-time="<?= htmlspecialchars(substr($connection->arrivalTime, 0, 5)) ?>"
-                    data-duration="<?= htmlspecialchars($connection->durationLabel()) ?>"
-                    data-date-short="<?= $timestamp !== false ? htmlspecialchars(date('D, d M', $timestamp)) : '' ?>"
-                    data-date-long="<?= $timestamp !== false ? htmlspecialchars(date('l, d M Y', $timestamp)) : '' ?>"
-                    data-operator="<?= htmlspecialchars($connection->operatorName) ?>"
-                    data-vessel="<?= htmlspecialchars($connection->ferryName) ?>"
-                    data-price="<?= htmlspecialchars($money($connection->price)) ?>"
-                    data-seats="<?= (int) $connection->seats ?>"
-                  >
-                    <div class="operator-row">
-                      <div class="operator">
-                        <span class="operator-icon"><svg><use href="#icon-ferry"></use></svg></span>
-                        <span>
-                          <strong><?= htmlspecialchars($connection->operatorName) ?></strong>
-                          <small><?= htmlspecialchars($connection->ferryName) ?></small>
-                        </span>
-                      </div>
-                      <?php if ($isCheapest): ?>
-                        <span class="badge">Best value</span>
-                      <?php elseif ($isFastest): ?>
-                        <span class="badge">Fastest</span>
-                      <?php endif; ?>
-                    </div>
-                    <div class="route">
-                      <div>
-                        <strong class="route-time"><?= htmlspecialchars(substr($connection->departureTime, 0, 5)) ?></strong>
-                        <span><?= htmlspecialchars($connection->departurePort) ?></span>
-                      </div>
-                      <div class="route-line">
-                        <small><?= htmlspecialchars($connection->durationLabel()) ?></small>
-                        <span class="journey"><i></i><b></b><svg><use href="#icon-ferry"></use></svg><b></b><i></i></span>
-                        <em>Direct</em>
-                      </div>
-                      <div class="arrival">
-                        <strong class="route-time"><?= htmlspecialchars(substr($connection->arrivalTime, 0, 5)) ?></strong>
-                        <span><?= htmlspecialchars($connection->arrivalPort) ?></span>
-                      </div>
-                    </div>
-                    <div class="fare-row">
-                      <span class="availability<?= $lowSeats ? ' low' : '' ?>">
-                        <?= $lowSeats
-                            ? 'Only ' . (int) $connection->seats . ' seats left'
-                            : (int) $connection->seats . ' seats available' ?>
-                      </span>
-                      <span class="fare">from <strong>$<?= htmlspecialchars($money($connection->price)) ?></strong> / person</span>
-                    </div>
-                  </a>
-                <?php endforeach; ?>
-              </div>
-            <?php endif; ?>
+            <p class="connections-status" id="connections-status" role="status">Loading departures…</p>
+            <div class="departure-list" id="departure-list" aria-busy="true"></div>
           </section>
 
-          <?php if ($connections !== []): ?>
-            <aside class="selection" aria-label="Selected ferry details">
+          <aside class="selection" aria-label="Selected ferry details" hidden>
               <div class="selection-card">
                 <div class="selection-route">
                   <div class="decorative-ring"></div>
@@ -321,11 +246,11 @@ if ($connections !== []) {
                   <dl>
                     <div><dt>Operator</dt><dd id="selection-operator"></dd></div>
                     <div><dt>Vessel</dt><dd id="selection-vessel"></dd></div>
-                    <div><dt>Passengers</dt><dd>2 adults</dd></div>
+                    <div><dt>Passengers</dt><dd id="selection-passengers">2 adults</dd></div>
                   </dl>
                   <div class="divider"></div>
                   <div class="total">
-                    <span><strong>Total for 2 passengers</strong><small>Taxes included</small></span>
+                    <span><strong id="selection-total-label">Total for 2 passengers</strong><small>Taxes included</small></span>
                     <b id="selection-total">—</b>
                   </div>
                   <a class="continue-button" id="selection-continue" href="/connections">
@@ -336,7 +261,6 @@ if ($connections !== []) {
                 </div>
               </div>
             </aside>
-          <?php endif; ?>
         </div>
       </main>
     </div>

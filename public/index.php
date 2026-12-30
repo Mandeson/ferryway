@@ -28,6 +28,7 @@ if (str_starts_with($path, '/static/')) {
 $routing = new Routing();
 
 $routing->get('/connections', ConnectionsController::class, 'index');
+$routing->get('/connections/data', ConnectionsController::class, 'data');
 $routing->get('/login', LoginController::class, 'index');
 $routing->post('/login', LoginController::class, 'login');
 $routing->post('/logout', LoginController::class, 'logout');

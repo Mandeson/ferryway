@@ -31,6 +31,7 @@ final class StaticController extends AppController
 
         header('Content-Type: ' . $mimeType);
         header('Content-Length: ' . filesize($filePath));
+        header('Cache-Control: no-cache');
         readfile($filePath);
     }
 }

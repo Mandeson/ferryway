@@ -6,6 +6,7 @@ namespace App\Repositories;
 
 use App\Database\Connection;
 use App\Models\FerryConnection;
+use PDO;
 use RuntimeException;
 
 final class FerryConnectionRepository
@@ -15,15 +16,19 @@ final class FerryConnectionRepository
     }
 
     /**
-     * Every scheduled crossing for the public connections page, enriched with
-     * the ferry name, the operator company name and the seating capacity
-     * derived from the ferry's cabins.
+     * The departures shown on the public connections page: the first $limit
+     * crossings on or after $fromDate (no upper bound, so a date months or
+     * years ahead still returns results) that have seating for at least
+     * $minPassengers, in chronological order.
      *
      * @return list<FerryConnection>
      */
-    public function findAllForPublic(): array
-    {
-        $rows = $this->connection->pdo()->query(
+    public function findUpcoming(
+        string $fromDate,
+        int $minPassengers,
+        int $limit = 25,
+    ): array {
+        $statement = $this->connection->pdo()->prepare(
             'SELECT k.id, k.ferry_id, k.departure_port, k.arrival_port,
                     k.departure_date, k.departure_time, k.arrival_time,
                     k.price, k.created_at,
@@ -34,9 +39,17 @@ final class FerryConnectionRepository
              JOIN ferries f ON f.id = k.ferry_id
              JOIN users u ON u.id = f.operator_id
              LEFT JOIN cabins c ON c.ferry_id = f.id
+             WHERE k.departure_date >= :from_date
              GROUP BY k.id, f.name, u.name
-             ORDER BY k.departure_date, k.departure_time',
-        )->fetchAll();
+             HAVING COALESCE(SUM(c.places), 0)::int >= :min_passengers
+             ORDER BY k.departure_date, k.departure_time
+             LIMIT :limit',
+        );
+        $statement->bindValue('from_date', $fromDate);
+        $statement->bindValue('min_passengers', $minPassengers, PDO::PARAM_INT);
+        $statement->bindValue('limit', $limit, PDO::PARAM_INT);
+        $statement->execute();
+        $rows = $statement->fetchAll();
 
         return array_map(
             static fn (array $row): FerryConnection => FerryConnection::fromRow($row),

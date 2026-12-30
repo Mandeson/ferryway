@@ -69,7 +69,7 @@ final class FerryConnection
         }
 
         if ($arrival <= $departure) {
-            $arrival += DAY_IN_SECONDS;
+            $arrival += 86400; // seconds in a day — the crossing ends the next day
         }
 
         return (int) round(($arrival - $departure) / 60);

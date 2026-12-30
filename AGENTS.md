@@ -83,7 +83,10 @@ Request flow: browser → nginx (:8080) → FastCGI php-fpm (:9000) → `public/
 
 ```
 GET  /                    → LoginController::index       (default page)
-GET  /connections         → ConnectionsController::index (list from DB; selection switched by JS)
+GET  /connections         → ConnectionsController::index (page shell; list fetched via AJAX)
+GET  /connections/data    → ConnectionsController::data   (JSON: ?date=YYYY-MM-DD&passengers=N,
+                           first 25 departures on/after the date with enough seats;
+                           invalid parameters → 400 {"error": "…"})
 GET  /book/{id}           → BookController::show         (id: int)
 GET  /register            → RegisterController::index
 POST /register            → RegisterController::register
