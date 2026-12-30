@@ -251,7 +251,7 @@
 
     card.addEventListener('click', function (event) {
       event.preventDefault();
-      select(card);
+      select(card, true);
     });
 
     return card;
@@ -260,7 +260,9 @@
   // --- Selection panel ---------------------------------------------------
 
   // Rewrites the "Your selected crossing" panel from the card's data attributes.
-  function select(card) {
+  // `fromClick` is true only for explicit picks: automatic re-selections
+  // (initial load, port filter) must not move the page.
+  function select(card, fromClick) {
     list.querySelectorAll('.departure-card').forEach(function (other) {
       other.classList.remove('selected');
       other.removeAttribute('aria-current');
@@ -290,6 +292,20 @@
 
     if (selectionPanel) {
       selectionPanel.hidden = false;
+
+      // Below the stacking breakpoint (see connections.css) the panel sits
+      // under the departure list, so a pick would leave it off-screen —
+      // bring it into view unless it is already fully visible.
+      if (
+        fromClick &&
+        window.matchMedia('(max-width: 63.9375rem)').matches
+      ) {
+        const rect = selectionPanel.getBoundingClientRect();
+        const fullyVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
+        if (!fullyVisible) {
+          selectionPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     }
   }
 

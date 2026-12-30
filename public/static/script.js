@@ -100,4 +100,53 @@
   }
 })();
 
+// Scroll position restoration after form submissions.
+// A POST (e.g. creating a cabin in the operator panel) followed by a redirect
+// reloads the page at the top — remember where the user was just before the
+// submission and jump back once the same page has loaded again.
+(function () {
+  const SCROLL_KEY = 'ferryway_scroll';
+
+  function saveScroll() {
+    try {
+      sessionStorage.setItem(
+        SCROLL_KEY,
+        JSON.stringify({ path: location.pathname, y: window.scrollY }),
+      );
+    } catch (ignored) {
+      // Storage unavailable (private mode, disabled cookies) — skip silently.
+    }
+  }
+
+  function restoreScroll() {
+    let saved = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(SCROLL_KEY));
+      // Consume the entry so later plain visits to the page start at the top.
+      sessionStorage.removeItem(SCROLL_KEY);
+    } catch (ignored) {
+      return;
+    }
+
+    if (!saved || saved.path !== location.pathname || !saved.y) return;
+
+    // Wait for layout to settle (fonts, images) so the position sticks.
+    window.addEventListener('load', function () {
+      window.scrollTo(0, saved.y);
+    });
+    window.scrollTo(0, saved.y);
+  }
+
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (form && form.tagName === 'FORM') saveScroll();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', restoreScroll);
+  } else {
+    restoreScroll();
+  }
+})();
+
 
